@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>PezzaliHub 3D</title>
+<meta name="description" content="L'hub 3D dell'ecosistema PezzaliHub: cammina tra i portali delle app, insieme agli altri visitatori.">
+<meta name="theme-color" content="#08110f">
+<meta property="og:title" content="PezzaliHub 3D"><meta property="og:description" content="Il territorio in tempo reale, in 3D.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: notturno, tecnico, "il territorio in tempo reale" — un hub che si attraversa a piedi
+   IDEA: una piazza-radar sul territorio: ogni app è un portale luminoso sul bordo del cerchio
+   PICTURE: scena 3D a tutto schermo, avatar olografico, anelli-portale, griglia esagonale
+   COLOUR: fondo #08110f (brand), verde-acqua #4ff0c1 dominante, ambra #ffcf5a solo per "in arrivo"
+   TYPE + LAYOUT: Overpass; HUD essenziale ai bordi, pannello app che sale dal basso, joystick su mobile */
+:root{color-scheme:dark;--bg:#08110f;--ink:#e8f5f0;--mint:#4ff0c1;--dim:#8fb3a7;--amb:#ffcf5a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Overpass,system-ui,sans-serif;overflow:hidden}
+canvas{display:block;touch-action:none}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
+.brand{font-weight:800;font-size:20px;letter-spacing:.01em;line-height:1.1}
+.brand small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.brand b{color:var(--mint)}
+.sw{display:flex;gap:8px;pointer-events:auto;background:#08110fcc;border:1px solid #1f3a32;border-radius:24px;padding:6px}
+.sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.sw button[aria-pressed=true]{border-color:#fff}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim);background:#08110fcc;padding:6px 14px;border-radius:20px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.joy{position:fixed;left:22px;bottom:max(70px,calc(env(safe-area-inset-bottom) + 60px));width:120px;height:120px;border-radius:50%;border:1.5px solid #4ff0c155;background:radial-gradient(#4ff0c112,#08110f88);touch-action:none;display:none}
+.joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#4ff0c1aa;box-shadow:0 0 18px #4ff0c1}
+@media (pointer:coarse){.joy{display:block}}
+@media(max-width:600px){.brand{font-size:17px}.brand small{font-size:12px}.sw{gap:5px;padding:5px}.sw button{width:24px;height:24px}}
+.card{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));width:min(360px,calc(100vw - 32px));background:#0b1a16f2;border:1px solid #2a5547;border-radius:16px;padding:18px 18px 16px;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 40px #000a}
+.card.on{transform:none}
+.card h2{margin:0 0 4px;font-size:22px;line-height:1.1}
+.card .tag{font-size:13px;color:var(--mint)}
+.card p{margin:8px 0 14px;font-size:15px;color:#c6ddd5}
+.card a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--mint);color:#04120d;font-weight:800;text-decoration:none}
+.card .soon{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--amb);color:var(--amb);font-weight:600}
+@media (pointer:coarse){.card{left:16px;right:auto;bottom:auto;top:max(78px,calc(env(safe-area-inset-top) + 64px));transform:translateY(-160%)}.card.on{transform:none}}
+.online{position:fixed;right:16px;top:max(62px,calc(env(safe-area-inset-top) + 52px));font-size:13px;color:var(--dim);background:#08110fcc;border:1px solid #1f3a32;border-radius:16px;padding:4px 12px;pointer-events:none}
+.online b{color:var(--mint)}
+.load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="load" id="load">Caricamento dell'hub…</div>
+<div class="hud">
+  <div class="brand">Pezzali<b>Hub</b> 3D<small>Il territorio in tempo reale</small></div>
+  <div class="sw" id="sw" aria-label="Colore avatar"></div>
+</div>
+<div class="online" id="online">Connessione…</div>
+<div class="joy" id="joy"><i id="knob"></i></div>
+<div class="hint" id="hint">WASD / frecce per camminare · tocca un portale per andarci · trascina per ruotare</div>
+<div class="card" id="card" aria-live="polite"><div class="tag" id="cTag"></div><h2 id="cName"></h2><p id="cDesc"></p><div id="cAct"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+{
+const APPS=[
+ {n:'NEXUM',t:'Analisi',d:'Mappa investigativa che collega eventi, luoghi e infrastrutture: prezzi energia, traffico, webcam.',u:'https://nexum.pezzalihub.app'},
+ {n:'NOWCAST',t:'Meteo',d:'Celle temporalesche sul radar e possibile evoluzione di grandine e downburst. Output probabilistici.',u:'https://nowcast.pezzalihub.app'},
+ {n:'ATMOSPHERA',t:'Meteo · beta',d:"Ricostruisce l'atmosfera da dati satellitari reali, con l'anteprima dell'uragano Milton (GOES-16).",u:'https://atmosphera.pezzalihub.app/'},
+ {n:'ROAD SENSE',t:'Strada · in test',d:'I sensori dello smartphone rilevano anomalie del manto stradale e avvisano gli utenti vicini.',u:'https://roadsense.pezzalihub.app'},
+ {n:'Finestrino',t:'Cielo',d:'Aerei, navi e satelliti che passano sopra un luogo, su un globo 3D dal vivo.',u:'https://www.alessandropezzali.it/finestrino/'},
+ {n:'EarthRadar',t:'Cielo',d:'Vista della Terra nel browser per esplorare gli oggetti in movimento sopra il pianeta.',u:'https://www.alessandropezzali.it/EarthRadar/'},
+ {n:'Quaderno di Micelio',t:'Natura',d:'Taccuino digitale per pioggia, temperatura, quota e habitat di boschi e territorio.',u:'https://ilquadernodimicelio.it'},
+ {n:'Officina 3D',t:'Formazione · in arrivo',d:'Area formativa: macchine da officina in 3D, procedure di taratura e diagnosi guidate.',u:''},
+ {n:'PezzaliAPP',t:'Ecosistema',d:'La mappa di domini, progetti, software e PWA.',u:'https://www.pezzaliapp.com'},
+ {n:'Il laboratorio',t:'Strumenti',d:'Strumenti indipendenti, giochi e utility.',u:'https://www.alessandropezzali.it'}
+];
+const COLORS=['#4ff0c1','#5ab8ff','#ff5a8a','#ffcf5a','#b48cff','#ffffff'];
+const MINT=0x4ff0c1, AMB=0xffcf5a;
+
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.outputEncoding=THREE.sRGBEncoding;
+document.body.prepend(R.domElement);document.getElementById('load').remove();
+const S=new THREE.Scene();S.background=new THREE.Color(0x08110f);S.fog=new THREE.Fog(0x08110f,18,55);
+const cam=new THREE.PerspectiveCamera(innerWidth<innerHeight?62:55,innerWidth/innerHeight,.1,200);
+S.add(new THREE.HemisphereLight(0x9fffe0,0x08110f,.7));
+const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(5,10,6);S.add(dl);
+
+/* ---------- textures ---------- */
+function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
+const hex=canvasTex(256,222,(g,w,h)=>{g.fillStyle='#0a1714';g.fillRect(0,0,w,h);g.strokeStyle='#1d4a3d';g.lineWidth=3;
+ const r=64,hh=Math.sqrt(3)*r/2;const hx=(x,y)=>{g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}g.closePath();g.stroke()};
+ for(let col=-1;col<3;col++)for(let row=-1;row<3;row++)hx(col*1.5*r+32,row*2*hh+(col%2?hh:0)+hh/2)});
+hex.wrapS=hex.wrapT=THREE.RepeatWrapping;hex.repeat.set(30,30);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshStandardMaterial({map:hex,roughness:.9,metalness:.1}));
+floor.rotation.x=-Math.PI/2;S.add(floor);
+const glow=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)});
+function label(txt,sub,col){const t=canvasTex(512,128,(g)=>{g.textAlign='center';g.fillStyle=col;g.font='800 52px Overpass, sans-serif';g.fillText(txt,256,62);if(sub){g.fillStyle='#8fb3a7';g.font='400 30px Overpass, sans-serif';g.fillText(sub,256,104)}});
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4.4,1.1,1);return s}
+// center wordmark + radar rings
+const word=canvasTex(1024,256,(g)=>{g.textAlign='center';g.fillStyle='#4ff0c1';g.shadowColor='#4ff0c1';g.shadowBlur=24;g.font='800 150px Overpass, sans-serif';g.fillText('PEZZALIHUB',512,170);g.shadowBlur=0;g.fillStyle='#8fb3a7';g.font='400 40px Overpass, sans-serif';g.fillText('il territorio in tempo reale',512,232)});
+const wm=new THREE.Mesh(new THREE.PlaneGeometry(11,2.75),new THREE.MeshBasicMaterial({map:word,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+wm.rotation.x=-Math.PI/2;wm.position.set(0,.02,4);S.add(wm);
+const radar=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.98,1,96),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.5,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.03;S.add(m);radar.push(m)}
+
+/* ---------- portals ---------- */
+const PR=15, portals=[], hit=[];
+APPS.forEach((a,i)=>{
+ const ang=Math.PI*(1.1+.8*i/(APPS.length-1)); // arco davanti al giocatore
+ const x=Math.cos(ang)*PR, z=Math.sin(ang)*PR+2;
+ const col=a.u?MINT:AMB, g=new THREE.Group();g.position.set(x,0,z);g.lookAt(0,0,2);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,12,90),new THREE.MeshBasicMaterial({color:col}));ring.position.y=2.2;g.add(ring);
+ const halo=new THREE.Mesh(new THREE.TorusGeometry(1.9,.32,12,90),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.y=2.2;g.add(halo);
+ const disc=new THREE.Mesh(new THREE.CircleGeometry(1.85,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));disc.position.y=2.2;g.add(disc);
+ const pad=new THREE.Mesh(new THREE.RingGeometry(1.2,1.45,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide}));pad.rotation.x=-Math.PI/2;pad.position.set(0,.04,1.6);g.add(pad);
+ const lb=label(a.n,a.t,a.u?'#e8f5f0':'#ffcf5a');lb.position.y=4.75;g.add(lb);
+ S.add(g);disc.userData.i=i;hit.push(disc);
+ portals.push({a,g,ring,halo,pad,spot:new THREE.Vector3(x,0,z).add(new THREE.Vector3(0,0,1.6).applyQuaternion(g.quaternion))});
+});
+// floating particles
+const pg=new THREE.BufferGeometry(),pp=[];for(let i=0;i<500;i++)pp.push((Math.random()-.5)*70,Math.random()*14,(Math.random()-.5)*70);
+pg.setAttribute('position',new THREE.Float32BufferAttribute(pp,3));
+const parts=new THREE.Points(pg,new THREE.PointsMaterial({color:MINT,size:.08,transparent:true,opacity:.6}));S.add(parts);
+
+/* ---------- avatar ---------- */
+function makeAvatar(hexCol){
+ const g=new THREE.Group(),c=new THREE.Color(hexCol);
+ const body=new THREE.MeshStandardMaterial({color:0x0b1a16,emissive:c,emissiveIntensity:.55,roughness:.35,metalness:.3,transparent:true,opacity:.92});
+ const wire=new THREE.MeshBasicMaterial({color:c,wireframe:true,transparent:true,opacity:.28});
+ const part=(geo,parent,y)=>{const m=new THREE.Mesh(geo,body);m.add(new THREE.Mesh(geo,wire));m.position.y=y;parent.add(m);return m};
+ part(new THREE.CapsuleGeometry(.27,.5,6,12),g,1.37);
+ part(new THREE.SphereGeometry(.21,16,12),g,2.08);
+ const limb=(x,y,r,l)=>{const p=new THREE.Group();p.position.set(x,y,0);g.add(p);part(new THREE.CapsuleGeometry(r,l,4,8),p,-(l/2+r));return p};
+ const arms=[limb(-.38,1.62,.075,.5),limb(.38,1.62,.075,.5)], legs=[limb(-.14,.9,.1,.65),limb(.14,.9,.1,.65)];
+ const sh=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:c,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));sh.scale.set(2.4,2.4,1);sh.position.y=1.1;g.add(sh);
+ const base=new THREE.Mesh(new THREE.CircleGeometry(.55,32),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:.35,depthWrite:false}));base.rotation.x=-Math.PI/2;base.position.y=.03;g.add(base);
+ S.add(g);
+ return {g,arms,legs,phase:0,setColor(h){const k=new THREE.Color(h);body.emissive=k;wire.color=k;sh.material.color=k;base.material.color=k}};
+}
+function animate(av,speed,dt){av.phase+=dt*speed*3.2;const s=Math.min(speed/5,1),a=Math.sin(av.phase)*.7*s;
+ av.legs[0].rotation.x=a;av.legs[1].rotation.x=-a;av.arms[0].rotation.x=-a*.8;av.arms[1].rotation.x=a*.8;av.g.children[0].position.y=1.37+Math.abs(Math.cos(av.phase))*.05*s}
+
+let myCol=COLORS[0];try{myCol=localStorage.getItem('ph3d-col')||myCol}catch(e){}
+const me=makeAvatar(myCol);me.g.position.set(0,0,9);me.g.rotation.y=Math.PI;
+const sw=document.getElementById('sw');
+sw.innerHTML=COLORS.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="Colore ${c}" aria-pressed="${c===myCol}"></button>`).join('');
+sw.addEventListener('click',e=>{const c=e.target.dataset.c;if(!c)return;me.setColor(c);myCol=c;[...sw.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===c));try{localStorage.setItem('ph3d-col',c)}catch(e){}});
+
+// visitatori simulati (demo del multiplayer)
+const remotes=new Map();let realPeers=0;
+const bots=['#5ab8ff','#ff5a8a','#b48cff','#ffcf5a'].map((c,i)=>{const b=makeAvatar(c);b.g.position.set((i-1.5)*4,0,-2+i);b.target=null;b.wait=Math.random()*3;
+ const l=label('Visitatore '+(i+1),'demo','#c6ddd5');l.scale.set(2.6,.65,1);l.position.y=2.55;b.g.add(l);return b});
+
+/* ---------- input ---------- */
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1});addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});
+let joy={x:0,y:0},camYaw=0,target=null;
+const jEl=document.getElementById('joy'),knob=document.getElementById('knob');
+jEl.addEventListener('pointerdown',e=>{jEl.setPointerCapture(e.pointerId);jmove(e)});
+jEl.addEventListener('pointermove',e=>{if(jEl.hasPointerCapture(e.pointerId))jmove(e)});
+const jend=()=>{joy={x:0,y:0};knob.style.transform=''};jEl.addEventListener('pointerup',jend);jEl.addEventListener('pointercancel',jend);
+function jmove(e){const r=jEl.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60;const d=Math.hypot(x,y);if(d>48){x*=48/d;y*=48/d}joy={x:x/48,y:y/48};knob.style.transform=`translate(${x}px,${y}px)`;target=null}
+const cv=R.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:camYaw,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;camYaw=drag.yaw-dx*.006});
+cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
+ const h=ray.intersectObjects(hit)[0];if(h)target=portals[h.object.userData.i].spot.clone();else{const f=ray.intersectObject(floor)[0];if(f)target=f.point.setY(0)}}drag=null});
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
+
+/* ---------- card ---------- */
+const card=document.getElementById('card');let shown=-1;
+function showCard(i){if(i===shown)return;shown=i;if(i<0){card.classList.remove('on');return}const a=APPS[i];
+ document.getElementById('cTag').textContent=a.t;document.getElementById('cName').textContent=a.n;document.getElementById('cDesc').textContent=a.d;
+ const act=document.getElementById('cAct');act.textContent='';
+ if(a.u){const l=document.createElement('a');l.href=a.u;l.target='_blank';l.rel='noopener';l.textContent="Entra nell'app →";act.append(l)}
+ else{const s=document.createElement('span');s.className='soon';s.textContent='In arrivo';act.append(s)}
+ card.classList.add('on')}
+
+/* ---------- loop ---------- */
+const clk=new THREE.Clock(),v=new THREE.Vector3(),hintEl=document.getElementById('hint');let moved=false,t=0;
+if(matchMedia('(pointer:coarse)').matches)hintEl.textContent='Joystick per camminare · tocca un portale';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const onlineEl=document.getElementById('online');
+function setOnline(){onlineEl.innerHTML=realPeers?`<b>●</b> ${realPeers+1} online`:'Solo tu online · visitatori demo';bots.forEach(b=>b.g.visible=!realPeers)}
+window.HUB={
+ pose:()=>({x:+me.g.position.x.toFixed(2),z:+me.g.position.z.toFixed(2),r:+me.g.rotation.y.toFixed(2),c:myCol}),
+ upsert(id,p){if(typeof p!=='object'||!p)return;const x=+p.x,z=+p.z,r=+p.r;if(![x,z,r].every(Number.isFinite))return;
+  const c=/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#ffffff';let o=remotes.get(id);
+  if(!o){o=makeAvatar(c);o.c=c;o.g.position.set(x,0,z);const l=label('Ospite '+String(id).slice(0,4),'online','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;o.g.add(l);remotes.set(id,o);realPeers=remotes.size;setOnline()}
+  if(c!==o.c){o.setColor(c);o.c=c}o.tx=x;o.tz=z;o.tr=r},
+ remove(id){const o=remotes.get(id);if(!o)return;S.remove(o.g);remotes.delete(id);realPeers=remotes.size;setOnline()},
+ status(t){if(!realPeers)onlineEl.textContent=t}
+};
+setOnline();
+function step(){
+ const dt=Math.min(clk.getDelta(),.05);t+=dt;
+ let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x, iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+ v.set(ix,0,iz);
+ if(v.lengthSq()>.01){target=null;v.clampLength(0,1).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw)}
+ else if(target){v.subVectors(target,me.g.position).setY(0);if(v.length()<.25){target=null;v.set(0,0,0)}else v.normalize()}
+ const sp=v.length()*5.5;
+ if(sp>.01){moved=true;me.g.position.addScaledVector(v,sp*dt/Math.max(v.length(),1e-6)*Math.min(v.length(),1));
+  const want=Math.atan2(v.x,v.z);let d=want-me.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));me.g.rotation.y+=d*Math.min(1,dt*12);
+  const p=me.g.position,r=Math.hypot(p.x,p.z-2);if(r>PR+6){p.x*=(PR+6)/r;p.z=2+(p.z-2)*(PR+6)/r}}
+ animate(me,sp,dt);
+ if(moved&&hintEl.style.opacity!=='0')hintEl.style.opacity='0';
+ // camera
+ const port=innerWidth<innerHeight,off=new THREE.Vector3(0,port?8:5.2,port?14:8.5).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw);
+ cam.position.lerp(me.g.position.clone().add(off),Math.min(1,dt*5));cam.lookAt(me.g.position.x,me.g.position.y+1.6,me.g.position.z);
+ // portals
+ let near=-1,best=3.2;
+ portals.forEach((p,i)=>{const d=p.spot.distanceTo(me.g.position);if(d<best){best=d;near=i}
+  const k=i===near?1:0;p.halo.material.opacity+=((k?.32:.14)-p.halo.material.opacity)*.1;
+  if(!reduce){p.ring.rotation.z=Math.sin(t*.6+i)*.05;p.halo.scale.setScalar(1+Math.sin(t*2+i)*.02)}});
+ showCard(near);
+ // remote players
+ remotes.forEach(o=>{if(o.tx===undefined)return;const p=o.g.position,dx=o.tx-p.x,dz=o.tz-p.z,d=Math.hypot(dx,dz);const k=Math.min(1,dt*8);p.x+=dx*k;p.z+=dz*k;let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*k;animate(o,Math.min(d*12,5.5),dt)});
+ // bots
+ if(!realPeers)bots.forEach(b=>{if(b.wait>0){b.wait-=dt;animate(b,0,dt);return}
+  if(!b.target){const p=portals[Math.floor(Math.random()*portals.length)].spot;b.target=p.clone().add(new THREE.Vector3(Math.random()*2-1,0,Math.random()*2-1))}
+  const d=new THREE.Vector3().subVectors(b.target,b.g.position).setY(0);
+  if(d.length()<.3){b.target=null;b.wait=2+Math.random()*4;return}
+  d.normalize();b.g.position.addScaledVector(d,3*dt);b.g.rotation.y=Math.atan2(d.x,d.z);animate(b,3,dt)});
+ // radar + particles
+ if(!reduce){radar.forEach((m,i)=>{const s=((t*.25+i/3)%1);m.scale.setScalar(2+s*PR);m.material.opacity=.5*(1-s)});parts.rotation.y=t*.01}
+ R.render(S,cam);requestAnimationFrame(step);
+}
+step();
+}
+</script>
+<script type="module">
+// Multiplayer peer-to-peer a costo zero: Trystero usa relay Nostr pubblici solo per far incontrare i browser,
+// poi le posizioni viaggiano direttamente tra i visitatori via WebRTC. Nessun server, nessun account.
+const H=window.HUB;
+try{
+ const {joinRoom}=await import('https://esm.run/trystero@0.26.0');
+ const room=joinRoom({appId:'pezzalihub-hub3d-v1'},'piazza');
+ const act=room.makeAction('pose');
+ const raw=Array.isArray(act)?act[0]:(d,o)=>act.send(d,o);
+ const send=(d,o)=>{try{Promise.resolve(raw(d,o)).catch(()=>{})}catch(e){}};
+ const onMsg=fn=>{if(Array.isArray(act))act[1](fn);else act.onMessage=(d,m)=>fn(d,m&&m.peerId!==undefined?m.peerId:m)};
+ onMsg((d,id)=>H.upsert(id,d));
+ const join=id=>send(H.pose(),{target:id});
+ const leave=id=>H.remove(id);
+ if(typeof room.onPeerJoin==='function')room.onPeerJoin(join);else room.onPeerJoin=join;
+ if(typeof room.onPeerLeave==='function')room.onPeerLeave(leave);else room.onPeerLeave=leave;
+ let last='',beat=0;
+ setInterval(()=>{const p=H.pose(),k=JSON.stringify(p);beat++;if(k!==last||beat%10===0){send(p);last=k}},100);
+ addEventListener('pagehide',()=>room.leave());
+ H.status('Solo tu online · visitatori demo');
+}catch(e){console.warn('Multiplayer non disponibile',e);H.status('Offline · visitatori demo')}
+</script>
+</body>
+</html>
