@@ -1,4 +1,4 @@
-# PezzaliHub 3D
+# PezzaliHub 3D · MetaVerso
 
 Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazza virtuale e ogni app è un portale luminoso. Ci si avvicina, si apre la scheda, si entra nell'app. Gli altri visitatori collegati appaiono in tempo reale, ognuno con la propria nazione.
 

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>PezzaliHub 3D</title>
+<title>PezzaliHub 3D · MetaVerso</title>
 <meta name="description" content="L'hub 3D dell'ecosistema PezzaliHub: cammina tra i portali delle app, insieme agli altri visitatori.">
 <meta name="theme-color" content="#08110f">
-<meta property="og:title" content="PezzaliHub 3D"><meta property="og:description" content="Il territorio in tempo reale, in 3D.">
+<meta property="og:title" content="PezzaliHub 3D · MetaVerso"><meta property="og:description" content="Il territorio in tempo reale, in 3D.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -23,6 +23,7 @@ canvas{display:block;touch-action:none}
 .brand{font-weight:800;font-size:20px;letter-spacing:.01em;line-height:1.1}
 .brand small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
 .brand b{color:var(--mint)}
+.mv{display:inline-block;vertical-align:3px;font-size:12px;font-weight:800;letter-spacing:.04em;color:#04120d;background:var(--mint);border-radius:10px;padding:1px 8px 0}
 .sw{display:flex;gap:8px;pointer-events:auto;background:#08110fcc;border:1px solid #1f3a32;border-radius:24px;padding:6px}
 .sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .sw button[aria-pressed=true]{border-color:#fff}
@@ -60,7 +61,7 @@ canvas{display:block;touch-action:none}
 <body>
 <div class="load" id="load">Caricamento dell'hub…</div>
 <div class="hud">
-  <div class="brand">Pezzali<b>Hub</b> 3D<small>Il territorio in tempo reale</small></div>
+  <div class="brand">Pezzali<b>Hub</b> 3D <span class="mv">MetaVerso</span><small>Il territorio in tempo reale</small></div>
   <div class="sw" id="sw" aria-label="Colore avatar"></div>
 </div>
 <div class="net"><button class="online" id="online" type="button">Piazza in avvio…</button><button class="info" id="info" type="button" aria-label="Privacy della piazza">i</button></div>
@@ -117,7 +118,7 @@ const glow=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64
 function label(txt,sub,col){const t=canvasTex(512,128,(g)=>{g.textAlign='center';g.fillStyle=col;g.font='800 52px Overpass, sans-serif';g.fillText(txt,256,62);if(sub){g.fillStyle='#8fb3a7';g.font='400 30px Overpass, sans-serif';g.fillText(sub,256,104)}});
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4.4,1.1,1);return s}
 // center wordmark + radar rings
-const word=canvasTex(1024,256,(g)=>{g.textAlign='center';g.fillStyle='#4ff0c1';g.shadowColor='#4ff0c1';g.shadowBlur=24;g.font='800 150px Overpass, sans-serif';g.fillText('PEZZALIHUB',512,170);g.shadowBlur=0;g.fillStyle='#8fb3a7';g.font='400 40px Overpass, sans-serif';g.fillText('il territorio in tempo reale',512,232)});
+const word=canvasTex(1024,256,(g)=>{g.textAlign='center';g.fillStyle='#4ff0c1';g.shadowColor='#4ff0c1';g.shadowBlur=24;g.font='800 150px Overpass, sans-serif';g.fillText('PEZZALIHUB',512,170);g.shadowBlur=0;g.fillStyle='#8fb3a7';g.font='400 40px Overpass, sans-serif';g.fillText('MetaVerso · il territorio in tempo reale',512,232)});
 const wm=new THREE.Mesh(new THREE.PlaneGeometry(11,2.75),new THREE.MeshBasicMaterial({map:word,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
 wm.rotation.x=-Math.PI/2;wm.position.set(0,.02,4);S.add(wm);
 const radar=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.98,1,96),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.5,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.03;S.add(m);radar.push(m)}
