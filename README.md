@@ -1,6 +1,6 @@
 # PezzaliHub 3D
 
-Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazza virtuale e ogni app è un portale luminoso. Ci si avvicina, si apre la scheda, si entra nell'app. Gli altri visitatori collegati appaiono in tempo reale.
+Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazza virtuale e ogni app è un portale luminoso. Ci si avvicina, si apre la scheda, si entra nell'app. Gli altri visitatori collegati appaiono in tempo reale, ognuno con la propria nazione.
 
 **Live:** https://www.alessandropezzali.it/hub3d/
 
@@ -10,7 +10,7 @@ Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazz
 |---|---|---|
 | Grafica 3D | [Three.js](https://threejs.org) 0.149 da CDN, avatar e scena generati nel codice (nessun modello esterno) | 0 € |
 | Hosting | GitHub Pages | 0 € |
-| Multiplayer | [Trystero](https://github.com/dmotz/trystero) — WebRTC peer-to-peer; i relay Nostr pubblici servono solo a far incontrare i browser | 0 €, nessun server né account |
+| Visitatori in tempo reale | [Supabase Realtime](https://supabase.com/docs/guides/realtime) (broadcast + presence), piano gratuito, regione UE | 0 €, serve un account Supabase gratuito |
 
 Tutto è in un unico file: `index.html`. Nessuna build, nessuna dipendenza da installare.
 
@@ -19,8 +19,9 @@ Tutto è in un unico file: `index.html`. Nessuna build, nessuna dipendenza da in
 - **Computer:** WASD o frecce per camminare, trascina per ruotare la visuale, clicca un portale o un punto del pavimento per andarci.
 - **Telefono:** joystick in basso a sinistra, tocca un portale per andarci, trascina per ruotare.
 - In alto a destra si sceglie il colore dell'avatar (resta salvato nel browser).
+- Sotto: il contatore dei visitatori (es. "3 online · IT 2 · DE 1"), che è anche il pulsante per diventare invisibili, e la "i" con l'informativa privacy.
 
-Se nessun altro è online compaiono 4 visitatori dimostrativi, che spariscono appena entra una persona vera.
+I visitatori sono solo persone vere: nessun visitatore simulato.
 
 ## Aggiungere o modificare un'app
 
@@ -32,29 +33,33 @@ In `index.html` modifica l'array `APPS`:
 
 Con `u:''` il portale diventa ambra e mostra "In arrivo" (es. Officina 3D).
 
+## Attivare la piazza condivisa (Supabase)
+
+1. Crea un account gratuito su https://supabase.com e un nuovo progetto, regione **Central EU (Frankfurt)**.
+2. In *Project Settings → API* copia **Project URL** e la chiave **publishable** (o *anon*). È una chiave pubblica, fatta apposta per stare nel browser.
+3. In `index.html`, nel modulo in fondo, incollale in `SUPABASE_URL` e `SUPABASE_KEY`.
+
+Senza queste due righe l'hub funziona lo stesso e mostra "Piazza condivisa in arrivo".
+
+Non servono tabelle né codice lato server: si usa solo il canale Realtime pubblico `piazza`. Ogni visitatore invia la posizione al massimo 5 volte al secondo e solo quando si muove, più un segnale ogni 3 secondi. Il piano gratuito regge fino a 200 visitatori collegati insieme e ha un tetto mensile di messaggi: con il traffico normale di un hub basta, ma se diventa molto frequentato conviene ridurre la frequenza di invio.
+
+Nota: Supabase mette in pausa i progetti gratuiti inattivi per una settimana; si riattivano dalla dashboard.
+
 ## Privacy
 
-- **Nessuna connessione senza consenso.** All'apertura il visitatore è invisibile: la libreria multiplayer non viene nemmeno scaricata. Si entra nella piazza condivisa solo premendo *Mostrati agli altri* e poi *Entra*, dopo un avviso chiaro. Con *Esci* si torna invisibili.
-- **Dati condivisi:** solo posizione, rotazione e colore dell'avatar, con un codice casuale che cambia a ogni visita. Nessun nome, nessun cookie, nessun dato salvato su server.
-- **Indirizzo IP:** il collegamento diretto WebRTC rende l'IP visibile agli altri visitatori connessi e ai relay Nostr pubblici usati per far incontrare i browser. L'avviso lo dice esplicitamente.
+- **IP nascosto:** i visitatori non si collegano tra loro, passa tutto dal server Supabase in UE. Nessun visitatore può vedere l'IP di un altro.
+- **Nazione senza IP:** è stimata nel browser dal fuso orario (es. `Europe/Rome` → Italia), con la lingua del browser come riserva. Nessuna geolocalizzazione via IP.
+- **Dati condivisi:** solo posizione, rotazione, colore e nazione dell'avatar, con un codice casuale che cambia a ogni visita. Nessun nome, nessun cookie, nulla salvato su database.
+- **Invisibilità:** il contatore in alto rende invisibili agli altri, continuando a vederli.
 - Nel browser resta salvato solo il colore scelto per l'avatar (`localStorage`, uso tecnico).
-- Per non esporre l'IP tra visitatori serve un server intermedio (es. Supabase Realtime, piano gratuito, regione UE): i visitatori parlano solo con il server.
+- Supabase riceve l'IP di chi si collega, come qualunque server web: va citato nella privacy policy del sito come fornitore.
 
-## Multiplayer: come funziona e limiti
+## Dominio personalizzato
 
-- Stanza unica `piazza`, appId `pezzalihub-hub3d-v1`. Ogni browser invia la propria posizione ~10 volte al secondo solo quando si muove (più un battito ogni secondo).
-- È una rete a maglia: ogni visitatore è collegato direttamente agli altri. Funziona bene fino a qualche decina di persone insieme; oltre conviene dividere in più stanze o passare a Supabase Realtime (piano gratuito).
-- Su alcune reti aziendali molto chiuse WebRTC può essere bloccato: l'hub funziona comunque, solo senza vedere gli altri.
-
-## Dominio personalizzato (opzionale)
-
-Per usare ad esempio `hub3d.pezzalihub.app`:
-
-1. Nel DNS di `pezzalihub.app` aggiungi un record **CNAME** `hub3d` → `pezzaliapp.github.io`.
-2. Nella repo: Settings → Pages → Custom domain → `hub3d.pezzalihub.app`, poi spunta *Enforce HTTPS*.
+L'hub è servito su `www.alessandropezzali.it/hub3d/`. Per un sottodominio dedicato (es. `hub3d.pezzalihub.app`): record DNS **CNAME** `hub3d` → `pezzaliapp.github.io`, poi Settings → Pages → Custom domain.
 
 ## Prossimi passi possibili
 
 - Stanza **Officina 3D** per la formazione: macchine da officina esplorabili, procedure di taratura guidate.
-- Nome visitatore personalizzabile e chat rapida.
+- Saluti/emote rapide tra visitatori.
 - Installazione come PWA.
