@@ -32,6 +32,14 @@ In `index.html` modifica l'array `APPS`:
 
 Con `u:''` il portale diventa ambra e mostra "In arrivo" (es. Officina 3D).
 
+## Privacy
+
+- **Nessuna connessione senza consenso.** All'apertura il visitatore è invisibile: la libreria multiplayer non viene nemmeno scaricata. Si entra nella piazza condivisa solo premendo *Mostrati agli altri* e poi *Entra*, dopo un avviso chiaro. Con *Esci* si torna invisibili.
+- **Dati condivisi:** solo posizione, rotazione e colore dell'avatar, con un codice casuale che cambia a ogni visita. Nessun nome, nessun cookie, nessun dato salvato su server.
+- **Indirizzo IP:** il collegamento diretto WebRTC rende l'IP visibile agli altri visitatori connessi e ai relay Nostr pubblici usati per far incontrare i browser. L'avviso lo dice esplicitamente.
+- Nel browser resta salvato solo il colore scelto per l'avatar (`localStorage`, uso tecnico).
+- Per non esporre l'IP tra visitatori serve un server intermedio (es. Supabase Realtime, piano gratuito, regione UE): i visitatori parlano solo con il server.
+
 ## Multiplayer: come funziona e limiti
 
 - Stanza unica `piazza`, appId `pezzalihub-hub3d-v1`. Ogni browser invia la propria posizione ~10 volte al secondo solo quando si muove (più un battito ogni secondo).

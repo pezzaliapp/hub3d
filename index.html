@@ -39,7 +39,17 @@ canvas{display:block;touch-action:none}
 .card a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--mint);color:#04120d;font-weight:800;text-decoration:none}
 .card .soon{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--amb);color:var(--amb);font-weight:600}
 @media (pointer:coarse){.card{left:16px;right:auto;bottom:auto;top:max(78px,calc(env(safe-area-inset-top) + 64px));transform:translateY(-160%)}.card.on{transform:none}}
-.online{position:fixed;right:16px;top:max(62px,calc(env(safe-area-inset-top) + 52px));font-size:13px;color:var(--dim);background:#08110fcc;border:1px solid #1f3a32;border-radius:16px;padding:4px 12px;pointer-events:none}
+.online{position:fixed;right:16px;top:max(62px,calc(env(safe-area-inset-top) + 52px));font:600 13px Overpass,sans-serif;color:var(--ink);background:#08110fcc;border:1px solid #2a5547;border-radius:18px;padding:0 14px;min-height:36px;cursor:pointer}
+.online:hover,.online:focus-visible{border-color:var(--mint);outline:none}
+.dlg{position:fixed;inset:0;display:grid;place-items:center;background:#000a;padding:16px;z-index:5}
+.dlg[hidden]{display:none}
+.dlg>div{max-width:420px;background:#0b1a16;border:1px solid #2a5547;border-radius:16px;padding:20px}
+.dlg h2{margin:0 0 8px;font-size:20px;line-height:1.15}
+.dlg p,.dlg li{font-size:14px;color:#c6ddd5;margin:0 0 8px}
+.dlg ul{padding-left:18px;margin:0 0 14px}
+.dlg .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.dlg button{min-height:44px;padding:0 18px;border-radius:22px;font:800 15px Overpass,sans-serif;cursor:pointer;border:1.5px solid var(--mint)}
+.dlg .ok{background:var(--mint);color:#04120d}.dlg .no{background:none;color:var(--mint)}
 .online b{color:var(--mint)}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
@@ -51,7 +61,17 @@ canvas{display:block;touch-action:none}
   <div class="brand">Pezzali<b>Hub</b> 3D<small>Il territorio in tempo reale</small></div>
   <div class="sw" id="sw" aria-label="Colore avatar"></div>
 </div>
-<div class="online" id="online">Connessione…</div>
+<button class="online" id="online" type="button">Mostrati agli altri</button>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
+ <h2 id="dlgT">Entra nella piazza condivisa</h2>
+ <p>Vedrai gli altri visitatori e loro vedranno il tuo avatar.</p>
+ <ul>
+  <li>Condividi solo posizione e colore dell'avatar, con un codice casuale che cambia a ogni visita. Nessun nome, nessun dato salvato.</li>
+  <li>Per collegare i browser direttamente, il tuo <b>indirizzo IP</b> diventa visibile agli altri visitatori connessi e ai server pubblici che li mettono in contatto (rete Nostr).</li>
+  <li>Puoi uscire in qualsiasi momento. Se non entri, non parte nessuna connessione.</li>
+ </ul>
+ <div class="row"><button class="ok" id="dlgOk" type="button">Entra</button><button class="no" id="dlgNo" type="button">Resto invisibile</button></div>
+</div></div>
 <div class="joy" id="joy"><i id="knob"></i></div>
 <div class="hint" id="hint">WASD / frecce per camminare · tocca un portale per andarci · trascina per ruotare</div>
 <div class="card" id="card" aria-live="polite"><div class="tag" id="cTag"></div><h2 id="cName"></h2><p id="cDesc"></p><div id="cAct"></div></div>
@@ -177,7 +197,15 @@ const clk=new THREE.Clock(),v=new THREE.Vector3(),hintEl=document.getElementById
 if(matchMedia('(pointer:coarse)').matches)hintEl.textContent='Joystick per camminare · tocca un portale';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const onlineEl=document.getElementById('online');
-function setOnline(){onlineEl.innerHTML=realPeers?`<b>●</b> ${realPeers+1} online`:'Solo tu online · visitatori demo';bots.forEach(b=>b.g.visible=!realPeers)}
+let mode='off';
+function setOnline(){
+ onlineEl.innerHTML=mode==='on'?(realPeers?`<b>●</b> ${realPeers+1} online · Esci`:'<b>●</b> Solo tu nella piazza · Esci'):mode==='wait'?'Connessione…':mode==='err'?'Connessione non riuscita · Riprova':'Mostrati agli altri';
+ bots.forEach(b=>b.g.visible=!realPeers)}
+const dlg=document.getElementById('dlg');
+onlineEl.addEventListener('click',()=>{if(mode==='on')HUB.disconnect&&HUB.disconnect();else if(mode!=='wait'){dlg.hidden=false;document.getElementById('dlgOk').focus()}});
+document.getElementById('dlgNo').addEventListener('click',()=>{dlg.hidden=true});
+document.getElementById('dlgOk').addEventListener('click',()=>{dlg.hidden=true;HUB.connect&&HUB.connect()});
+addEventListener('keydown',e=>{if(e.key==='Escape')dlg.hidden=true});
 window.HUB={
  pose:()=>({x:+me.g.position.x.toFixed(2),z:+me.g.position.z.toFixed(2),r:+me.g.rotation.y.toFixed(2),c:myCol}),
  upsert(id,p){if(typeof p!=='object'||!p)return;const x=+p.x,z=+p.z,r=+p.r;if(![x,z,r].every(Number.isFinite))return;
@@ -185,7 +213,8 @@ window.HUB={
   if(!o){o=makeAvatar(c);o.c=c;o.g.position.set(x,0,z);const l=label('Ospite '+String(id).slice(0,4),'online','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;o.g.add(l);remotes.set(id,o);realPeers=remotes.size;setOnline()}
   if(c!==o.c){o.setColor(c);o.c=c}o.tx=x;o.tz=z;o.tr=r},
  remove(id){const o=remotes.get(id);if(!o)return;S.remove(o.g);remotes.delete(id);realPeers=remotes.size;setOnline()},
- status(t){if(!realPeers)onlineEl.textContent=t}
+ setMode(m){mode=m;setOnline()},
+ clear(){[...remotes.keys()].forEach(id=>this.remove(id))}
 };
 setOnline();
 function step(){
@@ -225,26 +254,29 @@ step();
 }
 </script>
 <script type="module">
-// Multiplayer peer-to-peer a costo zero: Trystero usa relay Nostr pubblici solo per far incontrare i browser,
-// poi le posizioni viaggiano direttamente tra i visitatori via WebRTC. Nessun server, nessun account.
-const H=window.HUB;
-try{
- const {joinRoom}=await import('https://esm.run/trystero@0.26.0');
- const room=joinRoom({appId:'pezzalihub-hub3d-v1'},'piazza');
- const act=room.makeAction('pose');
- const raw=Array.isArray(act)?act[0]:(d,o)=>act.send(d,o);
- const send=(d,o)=>{try{Promise.resolve(raw(d,o)).catch(()=>{})}catch(e){}};
- const onMsg=fn=>{if(Array.isArray(act))act[1](fn);else act.onMessage=(d,m)=>fn(d,m&&m.peerId!==undefined?m.peerId:m)};
- onMsg((d,id)=>H.upsert(id,d));
- const join=id=>send(H.pose(),{target:id});
- const leave=id=>H.remove(id);
- if(typeof room.onPeerJoin==='function')room.onPeerJoin(join);else room.onPeerJoin=join;
- if(typeof room.onPeerLeave==='function')room.onPeerLeave(leave);else room.onPeerLeave=leave;
- let last='',beat=0;
- setInterval(()=>{const p=H.pose(),k=JSON.stringify(p);beat++;if(k!==last||beat%10===0){send(p);last=k}},100);
- addEventListener('pagehide',()=>room.leave());
- H.status('Solo tu online · visitatori demo');
-}catch(e){console.warn('Multiplayer non disponibile',e);H.status('Offline · visitatori demo')}
+// Multiplayer peer-to-peer a costo zero, solo su consenso: finche' il visitatore non sceglie "Entra"
+// la libreria non viene nemmeno scaricata e non parte alcuna connessione.
+const H=window.HUB;let room=null,timer=null;
+H.connect=async()=>{
+ H.setMode('wait');
+ try{
+  const {joinRoom}=await import('https://esm.run/trystero@0.26.0');
+  room=joinRoom({appId:'pezzalihub-hub3d-v1'},'piazza');
+  const act=room.makeAction('pose');
+  const raw=Array.isArray(act)?act[0]:(d,o)=>act.send(d,o);
+  const send=(d,o)=>{try{Promise.resolve(raw(d,o)).catch(()=>{})}catch(e){}};
+  const onMsg=fn=>{if(Array.isArray(act))act[1](fn);else act.onMessage=(d,m)=>fn(d,m&&m.peerId!==undefined?m.peerId:m)};
+  onMsg((d,id)=>H.upsert(id,d));
+  const join=id=>send(H.pose(),{target:id}), leave=id=>H.remove(id);
+  if(typeof room.onPeerJoin==='function')room.onPeerJoin(join);else room.onPeerJoin=join;
+  if(typeof room.onPeerLeave==='function')room.onPeerLeave(leave);else room.onPeerLeave=leave;
+  let last='',beat=0;
+  timer=setInterval(()=>{const p=H.pose(),k=JSON.stringify(p);beat++;if(k!==last||beat%10===0){send(p);last=k}},100);
+  H.setMode('on');
+ }catch(e){console.warn('Multiplayer non disponibile',e);H.setMode('err')}
+};
+H.disconnect=()=>{clearInterval(timer);timer=null;try{room&&room.leave()}catch(e){}room=null;H.clear();H.setMode('off')};
+addEventListener('pagehide',()=>{try{room&&room.leave()}catch(e){}});
 </script>
 </body>
 </html>
