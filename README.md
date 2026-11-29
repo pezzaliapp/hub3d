@@ -2,7 +2,7 @@
 
 Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazza virtuale e ogni app è un portale luminoso. Ci si avvicina, si apre la scheda, si entra nell'app. Gli altri visitatori collegati appaiono in tempo reale.
 
-**Live:** https://pezzaliapp.github.io/hub3d/
+**Live:** https://www.alessandropezzali.it/hub3d/
 
 ## Costo: zero
 
