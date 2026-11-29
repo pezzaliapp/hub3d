@@ -31,7 +31,7 @@ In `index.html` modifica l'array `APPS`:
 {n:'NOME', t:'Categoria', d:'Descrizione breve.', u:'https://indirizzo-app'}
 ```
 
-Con `u:''` il portale diventa ambra e mostra "In arrivo" (es. Officina 3D).
+Con `u:''` il portale diventa ambra e mostra "In arrivo".
 
 ## Attivare la piazza condivisa (Supabase)
 
@@ -60,6 +60,6 @@ L'hub è servito su `www.alessandropezzali.it/hub3d/`. Per un sottodominio dedic
 
 ## Prossimi passi possibili
 
-- Stanza **Officina 3D** per la formazione: macchine da officina esplorabili, procedure di taratura guidate.
+- Stanza **Officina 3D** dentro l'hub: le macchine di [officina-3d-realistica](https://github.com/pezzaliapp/officina-3d-realistica) visibili già nella piazza.
 - Saluti/emote rapide tra visitatori.
 - Installazione come PWA.
