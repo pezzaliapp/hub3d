@@ -27,13 +27,14 @@ canvas{display:block;touch-action:none}
 .sw{display:flex;gap:8px;pointer-events:auto;background:#08110fcc;border:1px solid #1f3a32;border-radius:24px;padding:6px}
 .sw button{width:30px;height:30px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
 .sw button[aria-pressed=true]{border-color:#fff}
-.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));font-size:13px;color:var(--dim);background:#08110fcc;padding:6px 14px;border-radius:20px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px));font-size:13px;color:var(--dim);background:#08110fcc;padding:6px 14px;border-radius:20px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .joy{position:fixed;left:22px;bottom:max(70px,calc(env(safe-area-inset-bottom) + 60px));width:120px;height:120px;border-radius:50%;border:1.5px solid #4ff0c155;background:radial-gradient(#4ff0c112,#08110f88);touch-action:none;display:none}
 .joy i{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#4ff0c1aa;box-shadow:0 0 18px #4ff0c1}
 @media (pointer:coarse){.joy{display:block}}
 @media(max-width:600px){.cc{display:none}.brand{font-size:17px}.brand small{font-size:12px}.sw{gap:5px;padding:5px}.sw button{width:24px;height:24px}}
 .card{position:fixed;right:16px;bottom:max(18px,env(safe-area-inset-bottom));width:min(360px,calc(100vw - 32px));background:#0b1a16f2;border:1px solid #2a5547;border-radius:16px;padding:18px 18px 16px;transform:translateY(130%);transition:transform .35s cubic-bezier(.2,.8,.2,1);box-shadow:0 10px 40px #000a}
 .card.on{transform:none}
+.card:not(.on){opacity:0;visibility:hidden;transition:transform .35s,opacity .2s,visibility 0s .35s}
 .card h2{margin:0 0 4px;font-size:22px;line-height:1.1}
 .card .tag{font-size:13px;color:var(--mint)}
 .card p{margin:8px 0 14px;font-size:15px;color:#c6ddd5}
@@ -56,6 +57,23 @@ canvas{display:block;touch-action:none}
 .online b{color:var(--mint)}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
+.chat{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 420px));display:flex;flex-direction:column;gap:6px;z-index:3}
+.log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
+.log b{color:var(--mint);font-weight:600}.log .me b{color:var(--amb)}.log .sys{color:var(--dim);font-style:italic}
+.log button{margin-left:8px;background:none;border:0;color:var(--dim);font:600 12px Overpass,sans-serif;text-decoration:underline;cursor:pointer;padding:2px}
+.bar{display:flex;gap:6px;align-items:center;background:#08110fe6;border:1px solid #2a5547;border-radius:24px;padding:4px}
+.bar input{flex:1;min-width:0;height:38px;border:0;background:none;color:var(--ink);font:16px Overpass,sans-serif;padding:0 10px;outline:none}
+.bar input::placeholder{color:#6f948a}
+.bar button{height:38px;min-width:38px;border-radius:19px;border:0;cursor:pointer;font:800 15px Overpass,sans-serif}
+.qbtn{background:#173a31;color:var(--ink)}.send{background:var(--mint);color:#04120d;padding:0 14px}
+.bar button:disabled,.bar input:disabled{opacity:.45;cursor:default}
+.quick{display:flex;flex-wrap:wrap;gap:6px}.quick[hidden]{display:none}
+.quick button{min-height:38px;border-radius:19px;border:1px solid #2a5547;background:#08110fe6;color:var(--ink);font:600 14px Overpass,sans-serif;padding:0 12px;cursor:pointer}
+.quick button:hover,.quick button:focus-visible{border-color:var(--mint);outline:none}
+@media (max-width:900px){.chat{left:auto;right:12px;transform:none;width:min(440px,calc(100vw - 24px))}.card{bottom:auto;top:max(110px,calc(env(safe-area-inset-top) + 100px));transform:translateY(-200%)}.card.on{transform:none}}
+@media (pointer:coarse){.chat{left:156px;right:12px;width:auto;bottom:max(14px,env(safe-area-inset-bottom))}.hint{display:none}}
+@media (pointer:coarse) and (max-width:600px){.chat{left:12px;bottom:max(190px,calc(env(safe-area-inset-bottom) + 180px))}}
 </style>
 </head>
 <body>
@@ -72,11 +90,21 @@ canvas{display:block;touch-action:none}
   <li>La nazione è stimata <b>nel tuo browser</b> dal fuso orario: nessuno legge il tuo indirizzo IP per ricavarla.</li>
   <li>I visitatori non si collegano tra loro: passa tutto da un server in Europa (Supabase), quindi <b>il tuo IP resta nascosto</b> agli altri. Nulla viene salvato.</li>
   <li>Con il pulsante in alto puoi diventare invisibile in qualsiasi momento: continui a vedere gli altri, ma loro non vedono te.</li>
+  <li><b>Chat:</b> i messaggi scritti arrivano solo agli avatar vicini, le frasi rapide a tutti. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
  </ul>
  <div class="row"><button class="ok" id="dlgOk" type="button">Ho capito</button></div>
 </div></div>
 <div class="joy" id="joy"><i id="knob"></i></div>
 <div class="hint" id="hint">WASD / frecce per camminare · tocca un portale per andarci · trascina per ruotare</div>
+<div class="chat" id="chat">
+ <div class="log" id="log" aria-live="polite"></div>
+ <div class="quick" id="quick" hidden></div>
+ <form class="bar" id="bar" autocomplete="off">
+  <button type="button" class="qbtn" id="qbtn" aria-expanded="false" aria-controls="quick" title="Frasi rapide">Saluta</button>
+  <input id="msg" maxlength="140" enterkeyhint="send" placeholder="Scrivi a chi ti è vicino…" aria-label="Messaggio">
+  <button type="submit" class="send" id="sendBtn">Invia</button>
+ </form>
+</div>
 <div class="card" id="card" aria-live="polite"><div class="tag" id="cTag"></div><h2 id="cName"></h2><p id="cDesc"></p><div id="cAct"></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
@@ -216,14 +244,63 @@ window.HUB={
  pose:()=>({x:+me.g.position.x.toFixed(2),z:+me.g.position.z.toFixed(2),r:+me.g.rotation.y.toFixed(2),c:myCol}),
  upsert(id,p){if(typeof p!=='object'||!p||typeof id!=='string'||!/^[a-z0-9]{6,12}$/.test(id))return;const x=+p.x,z=+p.z,r=+p.r;if(![x,z,r].every(Number.isFinite))return;
   const c=/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#ffffff',k=/^[A-Z]{2}$/.test(p.k)?p.k:'';let o=remotes.get(id);
-  if(!o){o=makeAvatar(c);o.c=c;o.g.position.set(x,0,z);const l=label(k?regionName(k):'Visitatore','online','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;o.g.add(l);remotes.set(id,o)}
+  if(!o){o=makeAvatar(c);o.c=c;o.g.position.set(x,0,z);const l=label(k?regionName(k):'Visitatore','online','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;o.g.add(l);o.k=k;remotes.set(id,o)}
   if(c!==o.c){o.setColor(c);o.c=c}o.tx=x;o.tz=z;o.tr=r;o.seen=performance.now()},
  remove(id){const o=remotes.get(id);if(!o)return;S.remove(o.g);remotes.delete(id)},
  presence(list){people=list.map(p=>p.k);const ids=new Set(list.map(p=>p.id));[...remotes.keys()].forEach(id=>{if(!ids.has(id))this.remove(id)});setOnline()},
- setMode(m){mode=m;setOnline()},
- setVis(v){visible=v;setOnline()}
+ setMode(m){mode=m;setOnline();updChat()},
+ setVis(v){visible=v;setOnline();updChat()},
+ heard(p){heard(p)}
 };
 setOnline();
+
+/* ---------- chat: frasi rapide + chat di prossimità ---------- */
+const PRESETS=['👋 Ciao!','👍','Da dove ti colleghi?','Hai provato NOWCAST?','Ci vediamo in Officina 3D','Bello qui!'];
+const NEAR=14, MAXLEN=140, muted=new Set(), lastFrom=new Map(), bubbles=[];
+let lastSent=-1e9;
+const BAD=['cazz','fanc','vaffa','stronz','troia','puttan','merd','coglion','minchi','porco dio','porcodio','dio can','diocan','frocio','negro','fuck','shit','bitch','cunt','nigg','fag','whore'];
+const LINK=/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|it|net|org|io|app|ru|xyz|ly|me|co)\b|@[a-z0-9_]{3,}|\b\d{6,}\b)/i;
+function clean(t){t=String(t||'').replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g,'').replace(/\s+/g,' ').trim().slice(0,MAXLEN);
+ let low=t.toLowerCase();for(const w of BAD){let i;while((i=low.indexOf(w))>=0){t=t.slice(0,i)+'*'.repeat(w.length)+t.slice(i+w.length);low=t.toLowerCase()}}return t}
+function bubbleTex(text){return canvasTex(512,180,(g,w,h)=>{g.font='600 30px Overpass, sans-serif';
+ const words=text.split(' '),lines=[];let cur='';for(const wd of words){const tt=cur?cur+' '+wd:wd;if(g.measureText(tt).width>460&&cur){lines.push(cur);cur=wd}else cur=tt}lines.push(cur);
+ const L=lines.slice(0,3);if(lines.length>3)L[2]=L[2].replace(/.{0,2}$/,'…');
+ const bw=Math.min(500,Math.max(...L.map(l=>g.measureText(l).width))+36),bh=L.length*36+26,x=(w-bw)/2,y=h-bh-14;
+ g.fillStyle='rgba(8,17,15,.92)';g.strokeStyle='#4ff0c1';g.lineWidth=3;g.beginPath();g.roundRect(x,y,bw,bh,18);g.fill();g.stroke();
+ g.beginPath();g.moveTo(w/2-12,y+bh);g.lineTo(w/2,h-2);g.lineTo(w/2+12,y+bh);g.closePath();g.fill();
+ g.fillStyle='#e8f5f0';g.textAlign='center';g.textBaseline='top';L.forEach((l,i)=>g.fillText(l,w/2,y+14+i*36))})}
+function bubble(av,text,isMe){if(av.bub){av.g.remove(av.bub);av.bub.material.map.dispose();av.bub.material.dispose()}
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:bubbleTex(text),transparent:true,depthWrite:false}));sp.scale.set(3.6,1.27,1);sp.position.y=isMe?2.95:3.45;sp.renderOrder=5;
+ av.g.add(sp);av.bub=sp;bubbles.push({av,sp,until:performance.now()+7000})}
+function tickBubbles(){const n=performance.now();for(let i=bubbles.length-1;i>=0;i--){const b=bubbles[i];const left=b.until-n;
+ if(left<600)b.sp.material.opacity=Math.max(0,left/600);if(left<=0){if(b.av.bub===b.sp){b.av.g.remove(b.sp);b.av.bub=null}b.sp.material.map.dispose();b.sp.material.dispose();bubbles.splice(i,1)}}}
+const logEl=document.getElementById('log');
+function logLine(who,text,opt={}){const d=document.createElement('div');if(opt.cls)d.className=opt.cls;
+ if(who){const b=document.createElement('b');b.textContent=who+': ';d.append(b)}d.append(document.createTextNode(text));
+ if(opt.mute){const m=document.createElement('button');m.type='button';m.textContent='Silenzia';m.addEventListener('click',()=>{muted.add(opt.mute);const o=remotes.get(opt.mute);if(o&&o.bub){o.g.remove(o.bub);o.bub=null}logLine('','Visitatore silenziato: non vedrai più i suoi messaggi.',{cls:'sys'})});d.append(m)}
+ logEl.append(d);while(logEl.children.length>4)logEl.firstChild.remove();
+ setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},opt.cls==='sys'?6000:14000)}
+function heard(p){if(!p||typeof p.id!=='string'||muted.has(p.id))return;const o=remotes.get(p.id);if(!o)return;
+ const n=performance.now();if(n-(lastFrom.get(p.id)??-1e9)<2000)return;lastFrom.set(p.id,n);
+ let text;if(Number.isInteger(p.p)&&PRESETS[p.p])text=PRESETS[p.p];
+ else{text=clean(p.t);if(!text||LINK.test(text))return;if(o.g.position.distanceTo(me.g.position)>NEAR)return}
+ bubble(o,text,false);logLine(o.k?regionName(o.k):'Visitatore',text,{mute:p.id})}
+const msgEl=document.getElementById('msg'),sendBtn=document.getElementById('sendBtn'),qbtn=document.getElementById('qbtn'),quickEl=document.getElementById('quick');
+quickEl.innerHTML=PRESETS.map((t,i)=>`<button type="button" data-p="${i}">${t}</button>`).join('');
+function canSay(){if(mode!=='on'||!visible||!HUB.sendSay)return false;if(performance.now()-lastSent<3000){logLine('','Aspetta un attimo prima del prossimo messaggio.',{cls:'sys'});return false}return true}
+function say(payload,text){if(!canSay())return;lastSent=performance.now();HUB.sendSay(payload);bubble(me,text,true);logLine('Tu',text,{cls:'me'})}
+quickEl.addEventListener('click',e=>{const i=e.target.dataset.p;if(i===undefined)return;say({p:+i},PRESETS[+i]);quickEl.hidden=true;qbtn.setAttribute('aria-expanded','false')});
+const hideHint=()=>{hintEl.style.opacity='0'};msgEl.addEventListener('focus',hideHint);setTimeout(hideHint,9000);
+qbtn.addEventListener('click',()=>{hideHint();quickEl.hidden=!quickEl.hidden;qbtn.setAttribute('aria-expanded',String(!quickEl.hidden))});
+document.getElementById('bar').addEventListener('submit',e=>{e.preventDefault();const t=clean(msgEl.value);if(!t)return;
+ if(LINK.test(t)){logLine('','Link, indirizzi e numeri di telefono non sono ammessi.',{cls:'sys'});return}
+ say({t},t);if(performance.now()-lastSent<50)msgEl.value=''});
+// i tasti scritti nella chat non devono muovere l'avatar
+msgEl.addEventListener('keydown',e=>e.stopPropagation());msgEl.addEventListener('keyup',e=>e.stopPropagation());
+msgEl.addEventListener('focus',()=>{for(const k in keys)keys[k]=0});
+function updChat(){const ok=mode==='on'&&visible;[msgEl,sendBtn,qbtn].forEach(el=>el.disabled=!ok);
+ msgEl.placeholder=mode!=='on'?'Chat non disponibile':!visible?'Sei invisibile: mostrati per scrivere':'Scrivi a chi ti è vicino…';if(!ok)quickEl.hidden=true}
+updChat();
 function step(){
  const dt=Math.min(clk.getDelta(),.05);t+=dt;
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x, iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
@@ -251,6 +328,7 @@ function step(){
  remotes.forEach((o,id)=>{if(o.seen&&performance.now()-o.seen>70000)HUB.remove(id)});
  // radar + particles
  if(!reduce){radar.forEach((m,i)=>{const s=((t*.25+i/3)%1);m.scale.setScalar(2+s*PR);m.material.opacity=.5*(1-s)});parts.rotation.y=t*.01}
+ tickBubbles();
  R.render(S,cam);requestAnimationFrame(step);
 }
 step();
@@ -283,6 +361,8 @@ else{
   const send=()=>{if(visible)ch.send({type:'broadcast',event:'pose',payload:pose()}).catch(()=>{})};
   ch.on('broadcast',{event:'pose'},m=>{const p=m&&m.payload;if(p&&p.id!==id)H.upsert(p.id,p)});
   ch.on('broadcast',{event:'hello'},()=>send());
+  ch.on('broadcast',{event:'say'},m=>{const p=m&&m.payload;if(p&&p.id!==id)H.heard(p)});
+  H.sendSay=d=>{if(visible)ch.send({type:'broadcast',event:'say',payload:{id,...d}}).catch(()=>{})};
   ch.on('presence',{event:'sync'},()=>{const st=ch.presenceState(),list=[];
    for(const key in st){if(key===id)continue;const m=st[key][0]||{};list.push({id:key,k:/^[A-Z?]{2}$/.test(m.k)?m.k:'??'})}
    H.presence(list)});
