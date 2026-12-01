@@ -14,6 +14,15 @@ Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazz
 
 Tutto è in un unico file: `index.html`. Nessuna build, nessuna dipendenza da installare.
 
+## La Terra sotto la piazza
+
+Il pavimento è di vetro: sotto si vede la Terra, come in ATMOSPHERA.
+
+- **Giorno:** NASA Earth Observatory, *Blue Marble: Next Generation* (ottobre 2004). **Notte:** NASA Earth Observatory, *Earth at Night / Black Marble 2016*. File in `textures/` (2048×1024, gli stessi di ATMOSPHERA; fonti e licenza in ATMOSPHERA/DATA_SOURCES.md). L'uso delle immagini NASA non implica alcuna approvazione da parte della NASA.
+- Il **Sole è nella posizione reale** del momento (declinazione e ora UTC): giorno, notte e luci delle città sono quelli di adesso.
+- All'apertura sotto la piazza c'è l'**Italia**; poi la Terra scorre lentamente, come in volo (ferma con "riduci movimento" attivo nel sistema).
+- Le **nuvole sono illustrative** (rumore procedurale), non dati meteo reali.
+
 ## Comandi
 
 - **Computer:** WASD o frecce per camminare, trascina per ruotare la visuale, clicca un portale o un punto del pavimento per andarci.

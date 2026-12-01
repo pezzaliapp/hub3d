@@ -89,6 +89,7 @@ canvas{display:block;touch-action:none}
   <li>Gli altri visitatori vedono solo il tuo avatar: posizione, colore e nazione, con un codice casuale che cambia a ogni visita. Nessun nome.</li>
   <li>La nazione è stimata <b>nel tuo browser</b> dal fuso orario: nessuno legge il tuo indirizzo IP per ricavarla.</li>
   <li>I visitatori non si collegano tra loro: passa tutto da un server in Europa (Supabase), quindi <b>il tuo IP resta nascosto</b> agli altri. Nulla viene salvato.</li>
+  <li><b>La Terra sotto la piazza:</b> immagini NASA Earth Observatory (Blue Marble: Next Generation; Earth at Night / Black Marble 2016), con il Sole nella posizione reale di questo momento. Le nuvole sono illustrative. L'uso delle immagini NASA non implica alcuna approvazione da parte della NASA.</li>
   <li>Con il pulsante in alto puoi diventare invisibile in qualsiasi momento: continui a vedere gli altri, ma loro non vedono te.</li>
   <li><b>Chat:</b> i messaggi scritti arrivano solo agli avatar vicini, le frasi rapide a tutti. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
  </ul>
@@ -130,18 +131,68 @@ R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
 R.outputEncoding=THREE.sRGBEncoding;
 document.body.prepend(R.domElement);document.getElementById('load').remove();
 const S=new THREE.Scene();S.background=new THREE.Color(0x08110f);S.fog=new THREE.Fog(0x08110f,18,55);
-const cam=new THREE.PerspectiveCamera(innerWidth<innerHeight?62:55,innerWidth/innerHeight,.1,200);
+const cam=new THREE.PerspectiveCamera(innerWidth<innerHeight?62:55,innerWidth/innerHeight,.1,2000);
 S.add(new THREE.HemisphereLight(0x9fffe0,0x08110f,.7));
 const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(5,10,6);S.add(dl);
 
 /* ---------- textures ---------- */
 function canvasTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t}
-const hex=canvasTex(256,222,(g,w,h)=>{g.fillStyle='#0a1714';g.fillRect(0,0,w,h);g.strokeStyle='#1d4a3d';g.lineWidth=3;
+const hex=canvasTex(256,222,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='rgba(79,240,193,.42)';g.lineWidth=3;
  const r=64,hh=Math.sqrt(3)*r/2;const hx=(x,y)=>{g.beginPath();for(let i=0;i<6;i++){const a=Math.PI/3*i;g.lineTo(x+r*Math.cos(a),y+r*Math.sin(a))}g.closePath();g.stroke()};
  for(let col=-1;col<3;col++)for(let row=-1;row<3;row++)hx(col*1.5*r+32,row*2*hh+(col%2?hh:0)+hh/2)});
 hex.wrapS=hex.wrapT=THREE.RepeatWrapping;hex.repeat.set(30,30);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshStandardMaterial({map:hex,roughness:.9,metalness:.1}));
-floor.rotation.x=-Math.PI/2;S.add(floor);
+// pavimento di vetro: linee esagonali su una lastra scura semitrasparente che sfuma verso il bordo
+const fade=canvasTex(256,256,(g,w,h)=>{const gr=g.createRadialGradient(128,128,0,128,128,128);gr.addColorStop(0,'#fff');gr.addColorStop(.55,'#bbb');gr.addColorStop(1,'#000');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+fade.encoding=THREE.LinearEncoding;
+const glass=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshBasicMaterial({color:0x06120f,transparent:true,opacity:.52,alphaMap:fade,depthWrite:false}));
+glass.rotation.x=-Math.PI/2;glass.position.y=-.03;glass.renderOrder=1;S.add(glass);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(80,64),new THREE.MeshBasicMaterial({map:hex,transparent:true,depthWrite:false}));
+floor.rotation.x=-Math.PI/2;floor.renderOrder=2;S.add(floor);
+
+/* ---------- la Terra sotto la piazza (texture NASA, come in ATMOSPHERA) ----------
+   Giorno: Blue Marble: Next Generation · Notte: Earth at Night / Black Marble 2016 (NASA Earth Observatory).
+   Il Sole è nella posizione reale di adesso; all'apertura sotto la piazza c'è l'Italia, poi la Terra scorre piano. */
+const ER=300,EDEPTH=48,D2R=Math.PI/180;
+const earth=new THREE.Group();earth.position.set(0,-ER-EDEPTH,0);S.add(earth);
+const llv=(lat,lon)=>{const p=(lon+180)*D2R,t=(90-lat)*D2R;return new THREE.Vector3(-Math.cos(p)*Math.sin(t),Math.cos(t),Math.sin(p)*Math.sin(t))};
+const qAlign=new THREE.Quaternion().setFromUnitVectors(llv(44.2,11.0),new THREE.Vector3(0,1,0));
+const qDrift=new THREE.Quaternion(),X_AX=new THREE.Vector3(1,0,0);
+const sunW=new THREE.Vector3(1,0,0),eT={value:0};
+function subsolare(d){const n=(d-Date.UTC(d.getUTCFullYear(),0,0))/864e5;const dec=-23.44*Math.cos(2*Math.PI/365*(n+10));
+  const h=d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600;return llv(dec,-15*(h-12))}
+const tl=new THREE.TextureLoader();
+const eTex=f=>{const t=tl.load(f);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t};
+const eMat=new THREE.ShaderMaterial({fog:false,uniforms:{day:{value:eTex('textures/earth-day-2k.jpg')},night:{value:eTex('textures/earth-night-2k.jpg')},sun:{value:sunW}},
+ vertexShader:'varying vec2 vUv;varying vec3 vN;void main(){vUv=uv;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform sampler2D day,night;uniform vec3 sun;varying vec2 vUv;varying vec3 vN;
+ void main(){float d=dot(normalize(vN),sun);vec3 dc=texture2D(day,vUv).rgb,nc=texture2D(night,vUv).rgb;
+  float k=smoothstep(-.10,.20,d);vec3 c=mix(nc*vec3(1.35,1.12,.85)*2.2+dc*.035,dc*(.18+.95*max(d,0.)),k);
+  gl_FragColor=vec4(c,1.);
+  #include <encodings_fragment>
+ }`});
+earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER,160,80),eMat));
+// nuvole leggere (illustrative, non dati reali): rumore 3D che si muove lentamente
+const cMat=new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,uniforms:{sun:{value:sunW},t:eT},
+ vertexShader:'varying vec3 vP;varying vec3 vN;void main(){vP=position*.02;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`uniform vec3 sun;uniform float t;varying vec3 vP;varying vec3 vN;
+ float h(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+ float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+ float fbm(vec3 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*n3(p);p*=2.03;a*=.5;}return s;}
+ void main(){vec3 p=vP+vec3(t*.012,0.,t*.006);float c=smoothstep(.52,.78,fbm(p*1.3));float d=dot(normalize(vN),sun);
+  float l=.12+.88*smoothstep(-.1,.3,d);gl_FragColor=vec4(vec3(l),c*.62);
+  #include <encodings_fragment>
+ }`});
+earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER*1.008,128,64),cMat));
+// bagliore dell'atmosfera
+const aMat=new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.BackSide,
+ vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'varying vec3 vN;void main(){float i=pow(max(.72-dot(vN,vec3(0.,0.,1.)),0.),3.5);gl_FragColor=vec4(vec3(.32,.66,1.)*i*1.6,i);}'});
+earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER*1.06,96,48),aMat));
+const t0e=performance.now();
+function tickEarth(){const s=(performance.now()-t0e)/1000;eT.value=s;
+  qDrift.setFromAxisAngle(X_AX,reduce?0:s*.0016);earth.quaternion.copy(qDrift).multiply(qAlign);
+  sunW.copy(subsolare(new Date())).applyQuaternion(earth.quaternion).normalize()}
 const glow=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)});
 function label(txt,sub,col){const t=canvasTex(512,128,(g)=>{g.textAlign='center';g.fillStyle=col;g.font='800 52px Overpass, sans-serif';g.fillText(txt,256,62);if(sub){g.fillStyle='#8fb3a7';g.font='400 30px Overpass, sans-serif';g.fillText(sub,256,104)}});
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4.4,1.1,1);return s}
@@ -328,7 +379,7 @@ function step(){
  remotes.forEach((o,id)=>{if(o.seen&&performance.now()-o.seen>70000)HUB.remove(id)});
  // radar + particles
  if(!reduce){radar.forEach((m,i)=>{const s=((t*.25+i/3)%1);m.scale.setScalar(2+s*PR);m.material.opacity=.5*(1-s)});parts.rotation.y=t*.01}
- tickBubbles();
+ tickBubbles();tickEarth();
  R.render(S,cam);requestAnimationFrame(step);
 }
 step();
