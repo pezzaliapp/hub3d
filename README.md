@@ -14,6 +14,12 @@ Hub 3D navigabile dell'ecosistema **PezzaliHub**: un avatar cammina in una piazz
 
 Tutto è in un unico file: `index.html`. Nessuna build, nessuna dipendenza da installare.
 
+## Sotto la piazza: Città o Terra
+
+Sotto il titolo c'è il selettore **Città / Terra** (la scelta resta salvata nel browser). Il pavimento è di vetro.
+
+**Città** (predefinita): vista dall'alto, senza aereo, di una città notturna nello stile di CITY FLIGHT di ATMOSPHERA. È generata nel browser (nessun file da scaricare): grattacieli con finestre calcolate nello shader, viali con lampioni e traffico, guglie luminose. Scorre sotto la piazza come in volo. Città dimostrativa, non reale.
+
 ## La Terra sotto la piazza
 
 Il pavimento è di vetro: sotto si vede la Terra, come in ATMOSPHERA.

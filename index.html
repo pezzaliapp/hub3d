@@ -22,6 +22,9 @@ canvas{display:block;touch-action:none}
 .hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) 16px 0;pointer-events:none}
 .brand{font-weight:800;font-size:20px;letter-spacing:.01em;line-height:1.1}
 .brand small{display:block;font-weight:400;font-size:13px;color:var(--dim)}
+.under{display:inline-flex;margin-top:8px;background:#08110fcc;border:1px solid #2a5547;border-radius:16px;padding:3px;gap:2px;pointer-events:auto}
+.under button{border:0;background:none;color:var(--dim);font:600 12px Overpass,sans-serif;padding:5px 11px;border-radius:13px;cursor:pointer;min-height:28px}
+.under button[aria-pressed=true]{background:var(--mint);color:#04120d}
 .brand b{color:var(--mint)}
 .mv{display:inline-block;vertical-align:3px;font-size:12px;font-weight:800;letter-spacing:.04em;color:#04120d;background:var(--mint);border-radius:10px;padding:1px 8px 0}
 .sw{display:flex;gap:8px;pointer-events:auto;background:#08110fcc;border:1px solid #1f3a32;border-radius:24px;padding:6px}
@@ -79,7 +82,7 @@ canvas{display:block;touch-action:none}
 <body>
 <div class="load" id="load">Caricamento dell'hub…</div>
 <div class="hud">
-  <div class="brand">Pezzali<b>Hub</b> 3D <span class="mv">MetaVerso</span><small>Il territorio in tempo reale</small></div>
+  <div><div class="brand">Pezzali<b>Hub</b> 3D <span class="mv">MetaVerso</span><small>Il territorio in tempo reale</small></div><div class="under" id="under" role="group" aria-label="Cosa vedere sotto la piazza"><button data-u="city" aria-pressed="false">Città</button><button data-u="earth" aria-pressed="false">Terra</button></div></div>
   <div class="sw" id="sw" aria-label="Colore avatar"></div>
 </div>
 <div class="net"><button class="online" id="online" type="button">Piazza in avvio…</button><button class="info" id="info" type="button" aria-label="Privacy della piazza">i</button></div>
@@ -89,6 +92,7 @@ canvas{display:block;touch-action:none}
   <li>Gli altri visitatori vedono solo il tuo avatar: posizione, colore e nazione, con un codice casuale che cambia a ogni visita. Nessun nome.</li>
   <li>La nazione è stimata <b>nel tuo browser</b> dal fuso orario: nessuno legge il tuo indirizzo IP per ricavarla.</li>
   <li>I visitatori non si collegano tra loro: passa tutto da un server in Europa (Supabase), quindi <b>il tuo IP resta nascosto</b> agli altri. Nulla viene salvato.</li>
+  <li><b>La città sotto la piazza:</b> città dimostrativa generata nel browser, nello stile di CITY FLIGHT di ATMOSPHERA. Non è una città reale.</li>
   <li><b>La Terra sotto la piazza:</b> immagini NASA Earth Observatory (Blue Marble: Next Generation; Earth at Night / Black Marble 2016), con il Sole nella posizione reale di questo momento. Le nuvole sono illustrative. L'uso delle immagini NASA non implica alcuna approvazione da parte della NASA.</li>
   <li>Con il pulsante in alto puoi diventare invisibile in qualsiasi momento: continui a vedere gli altri, ma loro non vedono te.</li>
   <li><b>Chat:</b> i messaggi scritti arrivano solo agli avatar vicini, le frasi rapide a tutti. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
@@ -189,6 +193,84 @@ const aMat=new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false
  vertexShader:'varying vec3 vN;void main(){vN=normalize(normalMatrix*normal);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'varying vec3 vN;void main(){float i=pow(max(.72-dot(vN,vec3(0.,0.,1.)),0.),3.5);gl_FragColor=vec4(vec3(.32,.66,1.)*i*1.6,i);}'});
 earth.add(new THREE.Mesh(new THREE.SphereGeometry(ER*1.06,96,48),aMat));
+
+/* ---------- la città notturna sotto la piazza (stile CITY FLIGHT di ATMOSPHERA, vista dall'alto, senza aereo) ----------
+   Città dimostrativa generata nel browser: grattacieli con finestre calcolate nello shader, viali con traffico,
+   guglie luminose. Scorre sotto il vetro come in volo. Nessuna texture da scaricare. */
+const CP=40,CROAD=9,CN=13,CLZ=2*CN*CP,CY=-250,cT={value:0};
+const city=new THREE.Group();city.position.y=CY;city.visible=false;S.add(city);
+const crng=(()=>{let a=20261201;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}})();
+// suolo: strade con lampioni, lotti scuri
+const ctile=canvasTex(512,512,(g,w,h)=>{g.fillStyle='#0b0a10';g.fillRect(0,0,w,h);const r=Math.round(512*CROAD/CP/2);
+  g.fillStyle='#231d26';g.fillRect(0,0,w,r);g.fillRect(0,h-r,w,r);g.fillRect(0,0,r,h);g.fillRect(w-r,0,r,h);
+  g.fillStyle='rgba(255,196,120,.9)';for(let k=6;k<512;k+=22){[[k,r-6],[k,h-r+6],[r-6,k],[w-r+6,k]].forEach(([x,y])=>{g.beginPath();g.arc(x,y,2.6,0,7);g.fill()})}
+  g.fillStyle='rgba(255,180,90,.10)';g.fillRect(0,0,w,r*.5);g.fillRect(0,0,r*.5,h)});
+ctile.wrapS=ctile.wrapT=THREE.RepeatWrapping;ctile.repeat.set(2*CN,4*CN);
+const cground=new THREE.Mesh(new THREE.PlaneGeometry(2*CN*CP,4*CN*CP),new THREE.MeshBasicMaterial({map:ctile,fog:false}));
+cground.rotation.x=-Math.PI/2;cground.position.z=-CN*CP;city.add(cground);
+// edifici (un solo InstancedMesh, ripetuto due volte per lo scorrimento senza fine)
+const cglow=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)});
+const bl=[];
+for(let i=-CN;i<CN;i++)for(let j=-CN;j<CN;j++){
+  const x0=i*CP+CROAD/2,z0=j*CP+CROAD/2,L=CP-CROAD,cx=(i+.5)*CP,cz=(j+.5)*CP,rr=Math.hypot(cx,cz);
+  const core=Math.exp(-((rr/330)**2)),u=crng(),lots=u<.3?[[0,0,1,1]]:u<.65?(crng()<.5?[[0,0,.5,1],[.5,0,.5,1]]:[[0,0,1,.5],[0,.5,1,.5]]):[[0,0,.5,.5],[.5,0,.5,.5],[0,.5,.5,.5],[.5,.5,.5,.5]];
+  for(const[a,b,w,d]of lots){const bw=L*w-2.2,bd=L*d-2.2;if(bw<4||bd<4)continue;
+    let h=8+crng()*16+core*crng()**1.6*82;if(crng()<.02+core*.05)h=Math.min(105,h+40+crng()*35);
+    bl.push({x:x0+L*(a+w/2),z:z0+L*(b+d/2),w:bw,d:bd,h,seed:crng(),lit:.18+crng()*.5,sty:crng()})}}
+const bgeo=new THREE.BoxGeometry(1,1,1);bgeo.translate(0,.5,0);
+const bMat=new THREE.ShaderMaterial({fog:false,extensions:{derivatives:true},uniforms:{t:cT},
+ vertexShader:`attribute vec4 aB;varying vec3 vL;varying vec3 vN;varying vec4 vB;varying float vD;
+ void main(){vec4 lp=instanceMatrix*vec4(position,1.);vL=lp.xyz;vN=normalize(mat3(instanceMatrix)*normal);vB=aB;
+  vec4 wp=modelMatrix*lp;vD=distance(wp.xyz,cameraPosition);gl_Position=projectionMatrix*viewMatrix*wp;}`,
+ fragmentShader:`varying vec3 vL;varying vec3 vN;varying vec4 vB;varying float vD;
+ float hh(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+ vec3 room(float h){if(h<.42)return vec3(1.,.7,.4);if(h<.64)return vec3(1.,.86,.66);if(h<.8)return vec3(.75,.86,1.);if(h<.88)return vec3(.5,.66,1.);if(h<.93)return vec3(.45,.95,.85);if(h<.97)return vec3(1.,.42,.62);return vec3(.65,1.,.5);}
+ void main(){vec3 n=normalize(vN);vec3 c;
+  if(n.y>.5){c=vec3(.03,.027,.04)+vec3(.012)*hh(floor(vL.xz*.25));}
+  else{bool sx=abs(n.x)>abs(n.z);vec2 fc=sx?vec2(vL.z,vL.y):vec2(vL.x,vL.y);float face=sx?(n.x>0.?1.:2.):(n.z>0.?3.:4.);
+   vec2 cell=vB.z<.5?vec2(1.5,1.25):vec2(2.2,1.45);vec2 g=fc/cell;vec2 id=floor(g),f=fract(g);
+   float m=step(.16,f.x)*step(f.x,.84)*step(.2,f.y)*step(f.y,.78);
+   float r=hh(id+vec2(vB.x*97.+face*13.,face*7.));float lit=step(r,vB.y);vec3 rc=room(hh(id*1.7+vB.x*31.));
+   vec3 near=vec3(.02,.018,.03)+m*(lit*rc*2.3+(1.-lit)*vec3(.02,.024,.035));
+   vec3 far=vec3(.02,.018,.03)+vec3(1.,.74,.48)*vB.y*.34;
+   float blend=smoothstep(.35,.8,length(fwidth(g)));c=mix(near,far,blend);
+   c*=.75+.25*smoothstep(0.,40.,vL.y);}
+  vec3 haze=vec3(.13,.085,.19);c=mix(c,haze,smoothstep(420.,1100.,vD)*.9);
+  gl_FragColor=vec4(c,1.);
+ }`});
+const aB=new Float32Array(bl.length*4);bl.forEach((b,k)=>aB.set([b.seed,b.lit,b.sty,0],k*4));
+bgeo.setAttribute('aB',new THREE.InstancedBufferAttribute(aB,4));
+const mtx=new THREE.Matrix4();
+function cityCopy(dz){const g=new THREE.Group();g.position.z=dz;
+  const im=new THREE.InstancedMesh(bgeo,bMat,bl.length);bl.forEach((b,k)=>{mtx.makeScale(b.w,b.h,b.d);mtx.setPosition(b.x,0,b.z);im.setMatrixAt(k,mtx)});
+  im.frustumCulled=false;g.add(im);
+  // guglie luminose sulle torri più alte
+  bl.slice().sort((a,b)=>b.h-a.h).slice(0,6).forEach(b=>{const sp=new THREE.Mesh(new THREE.BoxGeometry(1,30,1),new THREE.MeshBasicMaterial({color:0xffffff,fog:false}));sp.position.set(b.x,b.h+15,b.z);g.add(sp);
+    for(let k=0;k<3;k++){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:cglow,color:0xdfe8ff,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));gl.scale.set(22-k*5,22-k*5,1);gl.position.set(b.x,b.h+8+k*10,b.z);g.add(gl)}});
+  g.add(cars.clone());return g}
+// traffico: luci di auto lungo i viali (bianche in un senso, rosse nell'altro)
+const NC=1400,cpos=new Float32Array(NC*3),cdat=new Float32Array(NC*2);
+for(let k=0;k<NC;k++){const vx=crng()<.62;const lane=crng()<.5?1:-1;const road=(Math.floor(crng()*2*CN)-CN)*CP;
+  const along=(crng()*2-1)*CN*CP;cpos.set(vx?[road+lane*2.2,.6,along]:[along,.6,road+lane*2.2],k*3);cdat.set([vx?1:0,lane*(6+crng()*6)],k*2)}
+const cgeo=new THREE.BufferGeometry();cgeo.setAttribute('position',new THREE.BufferAttribute(cpos,3));cgeo.setAttribute('aC',new THREE.BufferAttribute(cdat,2));
+const cars=new THREE.Points(cgeo,new THREE.ShaderMaterial({fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{t:cT,L:{value:CLZ}},
+ vertexShader:`attribute vec2 aC;uniform float t,L;varying vec3 vc;
+ void main(){vec3 p=position;float s=aC.y*t;if(aC.x>.5)p.z=mod(p.z+s+L*.5,L)-L*.5;else p.x=mod(p.x+s+L*.5,L)-L*.5;
+  vc=aC.y>0.?vec3(1.,.93,.8):vec3(1.,.25,.15);vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=clamp(1400./-mv.z,2.,7.);gl_Position=projectionMatrix*mv;}`,
+ fragmentShader:`varying vec3 vc;void main(){float d=length(gl_PointCoord-.5);gl_FragColor=vec4(vc,smoothstep(.5,.1,d));}`}));
+cars.frustumCulled=false;
+const cityA=cityCopy(0),cityB=cityCopy(-CLZ);city.add(cityA,cityB);
+const t0c=performance.now();
+function tickCity(){const s=(performance.now()-t0c)/1000;cT.value=s;const off=reduce?0:(s*7)%CLZ;cityA.position.z=off;cityB.position.z=off-CLZ;cground.position.z=-CN*CP+(off%CP)}
+// scelta: cosa si vede sotto la piazza
+const BG={city:[0x1a1226,0x1a1226],earth:[0x08110f,0x08110f]};
+let under='city';try{under=localStorage.getItem('ph3d-under')||'city'}catch(e){}
+const uEl=document.getElementById('under');
+function setUnder(u){under=u==='earth'?'earth':'city';city.visible=under==='city';earth.visible=under==='earth';
+  S.background.setHex(BG[under][0]);glass.material.opacity=under==='city'?.38:.52;S.fog.color.setHex(BG[under][1]);
+  [...uEl.children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.u===under));try{localStorage.setItem('ph3d-under',under)}catch(e){}}
+uEl.addEventListener('click',e=>{const b=e.target.closest('[data-u]');if(b)setUnder(b.dataset.u)});
+setUnder(under);
 const t0e=performance.now();
 function tickEarth(){const s=(performance.now()-t0e)/1000;eT.value=s;
   qDrift.setFromAxisAngle(X_AX,reduce?0:s*.0016);earth.quaternion.copy(qDrift).multiply(qAlign);
@@ -379,7 +461,7 @@ function step(){
  remotes.forEach((o,id)=>{if(o.seen&&performance.now()-o.seen>70000)HUB.remove(id)});
  // radar + particles
  if(!reduce){radar.forEach((m,i)=>{const s=((t*.25+i/3)%1);m.scale.setScalar(2+s*PR);m.material.opacity=.5*(1-s)});parts.rotation.y=t*.01}
- tickBubbles();tickEarth();
+ tickBubbles();if(earth.visible)tickEarth();if(city.visible)tickCity();
  R.render(S,cam);requestAnimationFrame(step);
 }
 step();
