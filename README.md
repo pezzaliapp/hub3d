@@ -102,3 +102,7 @@ L'hub è servito su `www.alessandropezzali.it/hub3d/`. Per un sottodominio dedic
 - Stanza **Officina 3D** dentro l'hub: le macchine di [officina-3d-realistica](https://github.com/pezzaliapp/officina-3d-realistica) visibili già nella piazza.
 - Saluti/emote rapide tra visitatori.
 - Installazione come PWA.
+
+## Diagnosi a ciclo chiuso
+
+In `diagnosi/` c'è una prima diagnosi guidata per equilibratrice, smontagomme e sollevatore, raggiungibile dal portale **Diagnosi** o chiedendo alla Guida («la macchina non va»). Funziona a regole, una domanda alla volta: sceglie la domanda che esclude più ipotesi, mostra la distanza dall'obiettivo, si ferma dopo tre risposte senza progressi e propone il tecnico. Solo controlli che il manuale di solito lascia all'utilizzatore; nessun marchio, nessuna IA esterna, costo zero.

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Diagnosi a ciclo chiuso · PezzaliHub</title>
+<meta name="description" content="Prima diagnosi guidata per equilibratrici, smontagomme e sollevatori: una domanda alla volta, solo controlli sicuri, e quando serve si chiama il tecnico.">
+<meta name="theme-color" content="#08110f">
+<style>
+:root{--bg:#08110f;--panel:#0e1916;--panel2:#13201c;--ink:#f1f5f3;--muted:#9baca6;--line:#23332e;--mint:#4ff0c1;--amber:#ffcf5a;--red:#ff8a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(760px,calc(100% - 32px));margin:auto;padding:28px 0 60px}
+a{color:var(--mint)}
+h1{font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.05;margin:6px 0 10px}
+.kicker{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.lead{color:var(--muted);margin:0 0 18px}
+.sicurezza{border:1px solid rgba(255,207,90,.45);background:rgba(255,207,90,.07);border-radius:16px;padding:14px 16px;font-size:15px;margin:0 0 22px}
+.sicurezza b{color:var(--amber)}
+.box{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:20px;padding:22px;margin:0 0 16px}
+.box h2{font-size:20px;margin:0 0 12px}
+.scelte{display:grid;gap:10px}
+button{font:inherit;cursor:pointer}
+.sc{min-height:52px;text-align:left;border:1px solid var(--line);background:#0b1513;color:var(--ink);border-radius:14px;padding:12px 16px;font-weight:600}
+.sc:hover,.sc:focus-visible{border-color:var(--mint);outline:none}
+.sc small{display:block;color:var(--muted);font-weight:400}
+.fasi{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap}
+.fase{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.fase.on{border-color:var(--mint);color:var(--mint)}
+.dom{font-size:20px;font-weight:700;margin:0 0 6px}
+.come{color:var(--muted);font-size:15px;margin:0 0 14px}
+.risp{display:flex;gap:10px;flex-wrap:wrap}
+.risp button{min-height:48px;min-width:110px;border-radius:999px;border:1px solid var(--line);background:#0b1513;color:var(--ink);font-weight:700;padding:0 18px}
+.risp button.si{border-color:var(--mint)}
+.risp button:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+ul.ip{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+ul.ip li{border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:15px}
+ul.ip li.via{opacity:.4;text-decoration:line-through}
+ul.ip li.tec{border-color:rgba(255,138,122,.5)}
+.distanza{font-size:14px;color:var(--muted);margin:10px 0 0}
+.esito{border-left:4px solid var(--mint);padding:4px 0 4px 14px;margin:0 0 12px}
+.esito.tec{border-color:var(--red)}
+.riep{white-space:pre-wrap;background:#0b1513;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:15px}
+.azioni{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btn{min-height:46px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);padding:0 18px;font-weight:700}
+.btn.p{background:var(--mint);color:#04120d;border-color:var(--mint)}
+footer{color:var(--muted);font-size:13px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">PezzaliHub · assistenza · beta</div>
+  <h1>Diagnosi a ciclo chiuso</h1>
+  <p class="lead">Una prima diagnosi guidata, una domanda alla volta: ragiona, fa un controllo, osserva la risposta e riparte, finché resta un'ipotesi sola oppure serve un tecnico.</p>
+  <p class="sicurezza"><b>Sicurezza prima di tutto.</b> Qui trovi solo controlli che di solito il manuale lascia a chi usa la macchina. Fa sempre fede il manuale del costruttore. Non escludere, non smontare e non aggirare mai i dispositivi di sicurezza. Non lavorare su parti elettriche o idrauliche: quelle sono per il tecnico qualificato.</p>
+  <div id="app"></div>
+  <footer>Strumento a regole, senza intelligenza artificiale esterna: quello che scegli non esce dal tuo browser. Non sostituisce il manuale né l'assistenza tecnica. · <a href="../">Torna a PezzaliHub 3D</a></footer>
+</div>
+<script>
+/* Base di regole generica (nessun marchio, nessun modello). Ogni ipotesi ha un esito:
+   'utente' = controllo che di solito il manuale lascia all'utilizzatore; 'tecnico' = serve un tecnico.
+   Ogni domanda dice quali ipotesi esclude se la risposta è sì o no. */
+const BASE = {
+  equilibratrice: {
+    nome: 'Equilibratrice',
+    sintomi: {
+      zero: {
+        nome: 'Lo squilibrio non arriva mai a zero',
+        nota: 'Dopo aver messo i pesi indicati, al lancio successivo i grammi non scendono.',
+        ipotesi: {
+          sporco: { t: 'Cerchio sporco o con vecchi pesi rimasti attaccati', esito: 'utente', fai: 'Pulisci bene il cerchio e togli tutti i vecchi pesi, poi rilancia.' },
+          centraggio: { t: 'Ruota centrata male: cono o flangia non adatti o sporchi', esito: 'utente', fai: 'Usa il cono e la flangia indicati dal manuale per quel cerchio, puliscili e rimonta la ruota.' },
+          dati: { t: 'Misure del cerchio inserite in modo sbagliato', esito: 'utente', fai: 'Reinserisci diametro, larghezza e distanza del cerchio come spiega il manuale.' },
+          matching: { t: 'Accoppiamento tra pneumatico e cerchio', esito: 'utente', fai: 'Fai il matching: ruota il pneumatico sul cerchio come indica la procedura, poi rilancia.' },
+          calibrazione: { t: 'Calibrazione della macchina da rifare', esito: 'utente', fai: 'Rifai la calibrazione seguendo il manuale o i video formativi del costruttore, se la prevede per l\'utilizzatore.' },
+          guasto: { t: 'Possibile guasto (sensori, elettronica o software)', esito: 'tecnico', fai: 'Apri un ticket o chiama l\'assistenza: serve un tecnico qualificato.' }
+        },
+        domande: [
+          { id: 'pulito', d: 'Il cerchio è pulito e senza vecchi pesi?', come: 'Guarda soprattutto l\'interno del canale del cerchio.', si: ['sporco'], no: ['centraggio', 'dati', 'matching', 'calibrazione', 'guasto'] },
+          { id: 'cono', d: 'Stai usando il cono e la flangia giusti, puliti?', come: 'Controlla sul manuale quali accessori servono per quel tipo di cerchio.', si: ['centraggio'], no: ['sporco', 'dati', 'matching', 'calibrazione', 'guasto'] },
+          { id: 'misure', d: 'Le misure del cerchio inserite corrispondono a quelle reali?', come: 'Ricontrolla diametro, larghezza e distanza.', si: ['dati'], no: ['sporco', 'centraggio', 'matching', 'calibrazione', 'guasto'] },
+          { id: 'altre', d: 'Con altre ruote la macchina va a zero normalmente?', come: 'Prova con una ruota che sai essere a posto.', si: ['calibrazione', 'guasto'], no: ['matching', 'sporco', 'centraggio', 'dati'] },
+          { id: 'alti', d: 'Su questa ruota la macchina chiede pesi molto alti, lancio dopo lancio?', come: 'Per esempio molto più del solito per quella misura.', si: [], no: ['matching'] },
+          { id: 'calib', d: 'Dopo la calibrazione fatta come dice il manuale, il problema resta?', come: 'Se il manuale non la prevede per l\'utilizzatore, rispondi «non so».', si: ['calibrazione'], no: ['guasto'] }
+        ]
+      },
+      variano: {
+        nome: 'Le misure cambiano a ogni lancio',
+        nota: 'Lanciando più volte la stessa ruota senza toccarla, i grammi cambiano.',
+        ipotesi: {
+          appoggio: { t: 'Macchina non stabile sul pavimento', esito: 'utente', fai: 'Controlla che la macchina appoggi bene e sia installata come dice il manuale.' },
+          serraggio: { t: 'Ruota non serrata bene sull\'albero', esito: 'utente', fai: 'Smonta e rimonta la ruota stringendo bene il dispositivo di bloccaggio.' },
+          centraggio: { t: 'Cono o flangia non adatti o sporchi', esito: 'utente', fai: 'Usa gli accessori indicati dal manuale, puliti.' },
+          guasto: { t: 'Possibile guasto (sensori, elettronica o software)', esito: 'tecnico', fai: 'Apri un ticket o chiama l\'assistenza: serve un tecnico qualificato.' }
+        },
+        domande: [
+          { id: 'stabile', d: 'La macchina è ferma e appoggiata bene, senza oscillare durante il lancio?', come: 'Guardala mentre gira: non deve muoversi.', si: ['appoggio'], no: ['serraggio', 'centraggio', 'guasto'] },
+          { id: 'stretta', d: 'La ruota è serrata bene e non si muove sull\'albero?', come: 'Con la macchina ferma, prova a muoverla con le mani.', si: ['serraggio'], no: ['appoggio', 'centraggio', 'guasto'] },
+          { id: 'cono2', d: 'Cono e flangia sono quelli giusti e puliti?', come: 'Controlla sul manuale.', si: ['centraggio'], no: ['appoggio', 'serraggio', 'guasto'] },
+          { id: 'altre2', d: 'Succede con tutte le ruote?', come: 'Prova con una ruota che sai essere a posto.', si: ['centraggio', 'serraggio'], no: ['guasto'] }
+        ]
+      }
+    }
+  },
+  smontagomme: {
+    nome: 'Smontagomme',
+    sintomi: {
+      stallona: {
+        nome: 'Il tallone non si stacca dal cerchio',
+        nota: 'Lo stallonatore spinge ma il tallone resta attaccato.',
+        ipotesi: {
+          pressione: { t: 'Pneumatico ancora in pressione', esito: 'utente', fai: 'Togli completamente l\'aria dal pneumatico, con l\'apposito attrezzo per la valvola.' },
+          lubrificante: { t: 'Manca la pasta di montaggio', esito: 'utente', fai: 'Usa la pasta di montaggio sul tallone come indica il manuale.' },
+          posizione: { t: 'Paletta dello stallonatore in posizione sbagliata', esito: 'utente', fai: 'Riposiziona la paletta vicino al bordo del cerchio come mostra il manuale, senza toccare il cerchio.' },
+          aria: { t: 'Aria compressa insufficiente', esito: 'utente', fai: 'Controlla che la pressione dell\'aria di rete sia quella richiesta dal manuale.' },
+          guasto: { t: 'Possibile guasto dell\'impianto pneumatico della macchina', esito: 'tecnico', fai: 'Apri un ticket o chiama l\'assistenza: serve un tecnico qualificato.' }
+        },
+        domande: [
+          { id: 'sgonfio', d: 'Il pneumatico è completamente sgonfio?', come: 'Senza valvola e senza aria residua.', si: ['pressione'], no: ['lubrificante', 'posizione', 'aria', 'guasto'] },
+          { id: 'rete', d: 'Il manometro dell\'aria di rete segna la pressione indicata dal manuale?', come: 'Guarda il manometro dell\'impianto, senza smontare nulla.', si: ['aria'], no: ['pressione', 'lubrificante', 'posizione', 'guasto'] },
+          { id: 'pasta', d: 'Hai usato la pasta di montaggio sul tallone?', come: 'Una mano sottile su tutto il tallone.', si: ['lubrificante'], no: ['pressione', 'posizione', 'aria', 'guasto'] },
+          { id: 'paletta', d: 'La paletta lavora vicino al bordo del cerchio, come nel manuale?', come: 'Senza toccare il cerchio.', si: ['posizione'], no: ['pressione', 'lubrificante', 'aria', 'guasto'] },
+          { id: 'forza', d: 'Lo stallonatore spinge con la forza di sempre?', come: 'Confronta con un pneumatico che si stallona normalmente.', si: ['guasto'], no: ['pressione', 'lubrificante', 'posizione', 'aria'] }
+        ]
+      }
+    }
+  },
+  sollevatore: {
+    nome: 'Sollevatore',
+    sintomi: {
+      ferma: {
+        nome: 'Si ferma a metà salita',
+        nota: 'Il sollevatore sale e poi si blocca prima dell\'altezza massima.',
+        ipotesi: {
+          carico: { t: 'Carico oltre la portata o messo male sui bracci', esito: 'utente', fai: 'Scarica, controlla la portata sulla targa e riposiziona il veicolo sui punti di presa indicati dal costruttore del veicolo.' },
+          ostacolo: { t: 'Un ostacolo o un finecorsa raggiunto', esito: 'utente', fai: 'Controlla che non ci sia nulla sopra o intorno al veicolo e che non tocchi il soffitto o altri oggetti.' },
+          alimentazione: { t: 'Alimentazione elettrica non adeguata', esito: 'tecnico', fai: 'Non intervenire sull\'impianto elettrico: chiama un elettricista o il tecnico.' },
+          manutenzione: { t: 'Manutenzione periodica da fare (per esempio livelli)', esito: 'utente', fai: 'Segui il capitolo manutenzione del manuale. Se richiede di aprire parti della macchina, chiama il tecnico.' },
+          guasto: { t: 'Possibile guasto (motore, centralina o impianto)', esito: 'tecnico', fai: 'Abbassa il sollevatore come indica il manuale, non lavorare sotto il veicolo e chiama l\'assistenza.' }
+        },
+        domande: [
+          { id: 'vuoto', d: 'Si ferma anche senza nessun veicolo sopra?', come: 'Prova solo se il manuale lo consente e se l\'area è libera.', si: ['carico'], no: ['ostacolo', 'alimentazione', 'manutenzione', 'guasto'] },
+          { id: 'spazio', d: 'Intorno e sopra al sollevatore lo spazio è libero?', come: 'Soffitto, scaffali, attrezzi sui bracci.', si: ['ostacolo'], no: ['carico', 'alimentazione', 'manutenzione', 'guasto'] },
+          { id: 'stessa', d: 'Si ferma sempre alla stessa altezza?', come: 'Segna l\'altezza un paio di volte.', si: ['alimentazione'], no: ['ostacolo'] },
+          { id: 'tagliando', d: 'La manutenzione periodica del manuale è stata fatta nei tempi?', come: 'Controlla il registro degli interventi.', si: ['manutenzione'], no: ['carico', 'ostacolo', 'alimentazione', 'guasto'] }
+        ]
+      }
+    }
+  }
+};
+
+const app = document.getElementById('app');
+let S = null;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function home() {
+  S = null;
+  app.innerHTML = `<div class="box"><h2>Quale macchina?</h2><div class="scelte">${Object.entries(BASE).map(([k, m]) =>
+    `<button class="sc" data-m="${k}">${m.nome}<small>${Object.values(m.sintomi).map(s => s.nome).join(' · ')}</small></button>`).join('')}</div></div>`;
+  app.querySelectorAll('[data-m]').forEach(b => b.onclick = () => sintomi(b.dataset.m));
+}
+function sintomi(m) {
+  const M = BASE[m];
+  app.innerHTML = `<div class="box"><h2>${M.nome}: cosa succede?</h2><div class="scelte">${Object.entries(M.sintomi).map(([k, s]) =>
+    `<button class="sc" data-s="${k}">${s.nome}<small>${s.nota}</small></button>`).join('')}</div>
+    <div class="azioni"><button class="btn" id="indietro">← Indietro</button></div></div>`;
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => avvia(m, b.dataset.s));
+  document.getElementById('indietro').onclick = home;
+}
+function avvia(m, s) {
+  const X = BASE[m].sintomi[s];
+  S = { m, s, X, vive: new Set(Object.keys(X.ipotesi)), fatte: new Set(), senza: 0, log: [] };
+  passo('ragiona');
+}
+/* Ragiona: la domanda che, nel caso peggiore, lascia meno ipotesi (scarta quelle che non escludono niente). */
+function prossima() {
+  let best = null, punteggio = Infinity;
+  for (const q of S.X.domande) {
+    if (S.fatte.has(q.id)) continue;
+    const dopoSi = [...S.vive].filter(h => !q.si.includes(h)).length;
+    const dopoNo = [...S.vive].filter(h => !q.no.includes(h)).length;
+    const peggio = Math.max(dopoSi, dopoNo);
+    if (peggio >= S.vive.size) continue;
+    if (peggio < punteggio) { punteggio = peggio; best = q; }
+  }
+  return best;
+}
+function fasi(on) {
+  return `<div class="fasi">${['Ragiona', 'Agisci', 'Osserva'].map((f, i) => `<span class="fase ${i === on ? 'on' : ''}">${i + 1} · ${f}</span>`).join('')}</div>`;
+}
+function elenco() {
+  return `<ul class="ip">${Object.entries(S.X.ipotesi).map(([k, h]) =>
+    `<li class="${S.vive.has(k) ? '' : 'via'} ${h.esito === 'tecnico' ? 'tec' : ''}">${esc(h.t)}${h.esito === 'tecnico' ? ' · <b>tecnico</b>' : ''}</li>`).join('')}</ul>
+    <p class="distanza">Distanza dall'obiettivo: ${S.vive.size - 1} ${S.vive.size - 1 === 1 ? 'ipotesi da escludere' : 'ipotesi da escludere'}.</p>`;
+}
+function passo() {
+  const q = S.vive.size > 1 && S.senza < 3 ? prossima() : null;
+  if (!q) return fine();
+  app.innerHTML = `<div class="box">${fasi(1)}
+      <p class="dom">${esc(q.d)}</p><p class="come">${esc(q.come)}</p>
+      <div class="risp"><button class="si" data-r="si">Sì</button><button data-r="no">No</button><button data-r="nonso">Non so</button></div></div>
+    <div class="box"><h2>Ipotesi · ${esc(S.X.nome)}</h2>${elenco()}</div>
+    <div class="azioni"><button class="btn" id="ricomincia">Ricomincia</button></div>`;
+  app.querySelectorAll('[data-r]').forEach(b => b.onclick = () => rispondi(q, b.dataset.r));
+  document.getElementById('ricomincia').onclick = home;
+}
+function rispondi(q, r) {
+  S.fatte.add(q.id);
+  const prima = S.vive.size;
+  if (r !== 'nonso') (r === 'si' ? q.si : q.no).forEach(h => S.vive.delete(h));
+  S.log.push(`${q.d} ${r === 'si' ? 'Sì' : r === 'no' ? 'No' : 'Non so'}`);
+  S.senza = S.vive.size < prima ? 0 : S.senza + 1;
+  // Osserva: un attimo per vedere cosa è cambiato, poi si ragiona di nuovo
+  app.querySelector('.fasi').outerHTML = fasi(2);
+  app.querySelector('.box:nth-child(2)').innerHTML = `<h2>Ipotesi · ${esc(S.X.nome)}</h2>${elenco()}`;
+  setTimeout(passo, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 650);
+}
+function fine() {
+  const vive = [...S.vive].map(k => S.X.ipotesi[k]);
+  const tecnico = vive.some(h => h.esito === 'tecnico') && vive.length > 1 || vive.every(h => h.esito === 'tecnico') || S.senza >= 3;
+  const titolo = vive.length === 1 && !tecnico ? 'Resta un\'ipotesi' : tecnico ? 'Serve un tecnico' : 'Restano più ipotesi';
+  const passoSucc = vive.length === 1 ? vive[0].fai
+    : tecnico ? 'Apri un ticket o chiama l\'assistenza e passa al tecnico questo riepilogo: arriverà sapendo cosa cercare.'
+    : 'Fai i controlli indicati per ciascuna ipotesi rimasta, uno alla volta, poi rilancia la diagnosi.';
+  const riep = `Macchina: ${BASE[S.m].nome}\nSintomo: ${S.X.nome}\nIpotesi rimaste: ${vive.map(h => h.t).join('; ')}\nProssimo passo: ${passoSucc}\n\nRisposte:\n- ${S.log.join('\n- ')}`;
+  app.innerHTML = `<div class="box"><div class="esito ${tecnico ? 'tec' : ''}"><h2>${titolo}</h2><p>${esc(passoSucc)}</p></div>
+    ${S.senza >= 3 ? '<p class="come">Tre risposte di fila non hanno escluso nulla: il ciclo si ferma e passa la mano.</p>' : ''}
+    <h2>${tecnico ? 'Riepilogo da passare al tecnico' : 'Riepilogo'}</h2><div class="riep" id="riep">${esc(riep)}</div>
+    <div class="azioni"><button class="btn p" id="copia">Copia il riepilogo</button><button class="btn" id="ricomincia">Nuova diagnosi</button></div></div>`;
+  document.getElementById('copia').onclick = e => navigator.clipboard?.writeText(riep).then(() => { e.target.textContent = 'Copiato'; }).catch(() => {});
+  document.getElementById('ricomincia').onclick = home;
+}
+home();
+</script>
+</body>
+</html>
