@@ -145,7 +145,7 @@ const R=new THREE.WebGLRenderer({antialias:true});
 R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
 R.outputEncoding=THREE.sRGBEncoding;
 document.body.prepend(R.domElement);document.getElementById('load').remove();
-const S=new THREE.Scene();S.background=new THREE.Color(0x08110f);S.fog=new THREE.Fog(0x08110f,18,55);
+const S=new THREE.Scene();S.background=new THREE.Color(0x08110f);S.fog=new THREE.Fog(0x08110f,22,62);
 const cam=new THREE.PerspectiveCamera(innerWidth<innerHeight?62:55,innerWidth/innerHeight,.1,2000);
 S.add(new THREE.HemisphereLight(0x9fffe0,0x08110f,.7));
 const dl=new THREE.DirectionalLight(0xffffff,.6);dl.position.set(5,10,6);S.add(dl);
@@ -287,7 +287,7 @@ function tickEarth(){const s=(performance.now()-t0e)/1000;eT.value=s;
   qDrift.setFromAxisAngle(X_AX,reduce?0:s*.0016);earth.quaternion.copy(qDrift).multiply(qAlign);
   sunW.copy(subsolare(new Date())).applyQuaternion(earth.quaternion).normalize()}
 const glow=canvasTex(128,128,(g)=>{const gr=g.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)});
-function label(txt,sub,col){const t=canvasTex(512,128,(g)=>{g.textAlign='center';g.fillStyle=col;g.font='800 52px Overpass, sans-serif';g.fillText(txt,256,62);if(sub){g.fillStyle='#8fb3a7';g.font='400 30px Overpass, sans-serif';g.fillText(sub,256,104)}});
+function label(txt,sub,col){const t=canvasTex(512,128,(g)=>{g.textAlign='center';g.fillStyle=col;let fs=52;g.font='800 '+fs+'px Overpass, sans-serif';while(g.measureText(txt).width>488&&fs>28){fs-=2;g.font='800 '+fs+'px Overpass, sans-serif'}g.fillText(txt,256,62);if(sub){g.fillStyle='#8fb3a7';g.font='400 30px Overpass, sans-serif';g.fillText(sub,256,104)}});
  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false}));s.scale.set(4.4,1.1,1);return s}
 // center wordmark + radar rings
 const word=canvasTex(1024,256,(g)=>{g.textAlign='center';g.fillStyle='#4ff0c1';g.shadowColor='#4ff0c1';g.shadowBlur=24;g.font='800 150px Overpass, sans-serif';g.fillText('PEZZALIHUB',512,170);g.shadowBlur=0;g.fillStyle='#8fb3a7';g.font='400 40px Overpass, sans-serif';g.fillText('MetaVerso · il territorio in tempo reale',512,232)});
@@ -296,16 +296,16 @@ wm.rotation.x=-Math.PI/2;wm.position.set(0,.02,4);S.add(wm);
 const radar=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.98,1,96),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.5,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=.03;S.add(m);radar.push(m)}
 
 /* ---------- portals ---------- */
-const PR=15, portals=[], hit=[];
+const PR=19, portals=[], hit=[];
 APPS.forEach((a,i)=>{
- const ang=Math.PI*(1.1+.8*i/(APPS.length-1)); // arco davanti al giocatore
+ const ang=Math.PI*(1.02+.96*i/(APPS.length-1)); // arco davanti al giocatore, largo per 12 portali
  const x=Math.cos(ang)*PR, z=Math.sin(ang)*PR+2;
  const col=a.u?MINT:AMB, g=new THREE.Group();g.position.set(x,0,z);g.lookAt(0,0,2);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,12,90),new THREE.MeshBasicMaterial({color:col}));ring.position.y=2.2;g.add(ring);
  const halo=new THREE.Mesh(new THREE.TorusGeometry(1.9,.32,12,90),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.14,blending:THREE.AdditiveBlending,depthWrite:false}));halo.position.y=2.2;g.add(halo);
  const disc=new THREE.Mesh(new THREE.CircleGeometry(1.85,48),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));disc.position.y=2.2;g.add(disc);
  const pad=new THREE.Mesh(new THREE.RingGeometry(1.2,1.45,64),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.6,side:THREE.DoubleSide}));pad.rotation.x=-Math.PI/2;pad.position.set(0,.04,1.6);g.add(pad);
- const lb=label(a.n,a.t,a.u?'#e8f5f0':'#ffcf5a');lb.position.y=4.75;g.add(lb);
+ const lb=label(a.n,a.t,a.u?'#e8f5f0':'#ffcf5a');lb.scale.set(3.8,.95,1);lb.position.y=4.65;g.add(lb);
  S.add(g);disc.userData.i=i;hit.push(disc);
  portals.push({a,g,ring,halo,pad,spot:new THREE.Vector3(x,0,z).add(new THREE.Vector3(0,0,1.6).applyQuaternion(g.quaternion))});
 });
@@ -496,9 +496,9 @@ function tickAgent(dt){
 
 const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8},{q:'Capire perché una macchina non va',i:10},{q:'Scoprire il libro sugli agenti',i:11}];
 const RULES=[[/diagnos|guast|non va|non funzion|si ferma|assistenz|squilibr|stallon|tallon/,10,'una prima diagnosi guidata'],[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/fung|bosc|micel|natura|sentier/,6,'boschi e natura'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/libr|agent|ebook|leggere|lettur/,11,'il nuovo libro sugli agenti'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"],[/gioc|utilit|strument|laborator/,9,'strumenti e giochi']];
-const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(3.6,0,-1.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
+const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(5.6,0,.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
 G.av.g.position.copy(G.home);
-{const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;G.av.g.add(l)}
+{const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.0,.5,1);l.position.y=2.45;G.av.g.add(l)}
 function guideSay(txt){bubble(G.av,txt,false);logLine('Guida',txt,{cls:'gd'})}
 function guideStart(i,why){G.i=i;G.st='reason';G.t=0;setPhase(0);showCard(-1);
  guideSay(`Ragiono: ${why}. Il portale giusto è ${APPS[i].n}.`)}
