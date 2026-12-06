@@ -48,6 +48,8 @@ I visitatori sono solo persone vere: nessun visitatore simulato.
 
 ## Stanza Agente e Guida
 
+Sul pavimento, sotto l'installazione, un ologramma circolare ruota con il loop RAGIONA → AGISCI → OSSERVA; quando la Guida è al lavoro gira più veloce.
+
 Al centro della piazza c'è il ciclo di un agente: **Ragiona → Agisci → Osserva**, con un impulso luminoso che si ferma sulla fase attiva. Sul pavimento la differenza in una riga: la chat risponde e si ferma, l'agente ripete il ciclo.
 
 Accanto c'è la **Guida** (avatar viola).
