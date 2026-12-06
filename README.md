@@ -50,7 +50,8 @@ I visitatori sono solo persone vere: nessun visitatore simulato.
 
 Al centro della piazza c'è il ciclo di un agente: **Ragiona → Agisci → Osserva**, con un impulso luminoso che si ferma sulla fase attiva. Sul pavimento la differenza in una riga: la chat risponde e si ferma, l'agente ripete il ciclo.
 
-Accanto c'è la **Guida** (avatar viola). Avvicinati e scegli un obiettivo, oppure scrivilo:
+Accanto c'è la **Guida** (avatar viola).
+Se scrivi «libro» o «agenti», ti porta al portale del libro *Agenti*, segnato «In arrivo» finché non è pubblicato. Avvicinati e scegli un obiettivo, oppure scrivilo:
 
 1. **Ragiona:** sceglie il portale con regole scritte in `index.html` (`RULES`, `GOALS`). Se nessuna regola corrisponde, dice che non agisce.
 2. **Agisci:** cammina fino al portale e ti porta con sé.

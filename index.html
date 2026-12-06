@@ -134,7 +134,8 @@ const APPS=[
  {n:'Quaderno di Micelio',t:'Natura',d:'Taccuino digitale per pioggia, temperatura, quota e habitat di boschi e territorio.',u:'https://ilquadernodimicelio.it'},
  {n:'Officina 3D',t:'Formazione · beta',d:'Equilibratrice, smontagomme e sollevatore da esplorare in 3D: sezionali, smontali pezzo per pezzo e guarda la fisica al lavoro.',u:'https://www.alessandropezzali.it/officina-3d-realistica/'},
  {n:'PezzaliAPP',t:'Ecosistema',d:'La mappa di domini, progetti, software e PWA.',u:'https://www.pezzaliapp.com'},
- {n:'Il laboratorio',t:'Strumenti',d:'Strumenti indipendenti, giochi e utility.',u:'https://www.alessandropezzali.it'}
+ {n:'Il laboratorio',t:'Strumenti',d:'Strumenti indipendenti, giochi e utility.',u:'https://www.alessandropezzali.it'},
+ {n:'Libro Agenti',t:'Libro · in arrivo',d:"Il nuovo libro di Alessandro Pezzali: dalla chat che risponde all'agente che lavora, con le regole dell'officina. Ebook e cartaceo.",u:''}
 ];
 const COLORS=['#4ff0c1','#5ab8ff','#ff5a8a','#ffcf5a','#b48cff','#ffffff'];
 const MINT=0x4ff0c1, AMB=0xffcf5a;
@@ -476,8 +477,8 @@ function tickAgent(dt){
  agPulse.material.color.setHex(agPhase>=0?PH[agPhase].c:MINT);
  agNodes.forEach((n,k)=>{const on=k===agPhase,sc=on?1.5+(reduce?0:Math.sin(t*6)*.15):1;n.s.scale.setScalar(sc);n.h.material.opacity+=((on?.95:.3)-n.h.material.opacity)*.12;n.h.scale.setScalar(on?2.2:1.2)})}
 
-const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8}];
-const RULES=[[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/fung|bosc|micel|natura|sentier/,6,'boschi e natura'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"],[/gioc|utilit|strument|laborator/,9,'strumenti e giochi']];
+const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8},{q:'Scoprire il libro sugli agenti',i:10}];
+const RULES=[[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/fung|bosc|micel|natura|sentier/,6,'boschi e natura'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/libr|agent|ebook|leggere|lettur/,10,'il nuovo libro sugli agenti'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"],[/gioc|utilit|strument|laborator/,9,'strumenti e giochi']];
 const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(3.6,0,-1.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
 G.av.g.position.copy(G.home);
 {const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;G.av.g.add(l)}
@@ -500,7 +501,7 @@ function tickGuide(dt){
   target=P.spot.clone();G.st='act';G.t=0;setPhase(1);guideSay(`Agisco: ti accompagno a ${APPS[G.i].n}. Seguimi.`)}
  else if(G.st==='act'){if(walk(G.dest,4.6)){G.st='observe';G.t=0;G.last=-9;setPhase(2)}}
  else if(G.st==='observe'){face(me.g.position);const d=me.g.position.distanceTo(portals[G.i].spot);
-  if(d<1.4){G.st='done';G.t=0;setPhase(-1);guideSay("Obiettivo raggiunto: distanza zero. Ora entra tu dal pulsante, io non apro app al posto tuo.")}
+  if(d<1.4){G.st='done';G.t=0;setPhase(-1);guideSay(APPS[G.i].u?"Obiettivo raggiunto: distanza zero. Ora entra tu dal pulsante, io non apro app al posto tuo.":"Obiettivo raggiunto: distanza zero. Questo portale è ancora in arrivo: torna a trovarci presto.")}
   else if(G.t>45){G.st='back';G.t=0;setPhase(-1);guideSay('Non ti vedo arrivare: torno al mio posto. Chiamami quando vuoi.')}
   else if(G.t-G.last>2.5){G.last=G.t;bubble(a,`Osservo: mancano ${d.toFixed(1)} m`,false)}}
  else if(G.st==='done'&&G.t>9){G.st='back';G.t=0}
