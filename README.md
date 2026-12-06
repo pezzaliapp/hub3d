@@ -46,6 +46,19 @@ I visitatori sono solo persone vere: nessun visitatore simulato.
 - **Nessun salvataggio:** i messaggi passano dal canale Realtime e spariscono; niente database. Per frasi rapide e testo le liste sono in `index.html` (`PRESETS`, `BAD`).
 - Limite noto: i filtri girano nel browser, quindi chi conosce il codice può aggirarli. Per una moderazione lato server si può aggiungere una Edge Function Supabase (piano gratuito).
 
+## Stanza Agente e Guida
+
+Al centro della piazza c'è il ciclo di un agente: **Ragiona → Agisci → Osserva**, con un impulso luminoso che si ferma sulla fase attiva. Sul pavimento la differenza in una riga: la chat risponde e si ferma, l'agente ripete il ciclo.
+
+Accanto c'è la **Guida** (avatar viola). Avvicinati e scegli un obiettivo, oppure scrivilo:
+
+1. **Ragiona:** sceglie il portale con regole scritte in `index.html` (`RULES`, `GOALS`). Se nessuna regola corrisponde, dice che non agisce.
+2. **Agisci:** cammina fino al portale e ti porta con sé.
+3. **Osserva:** misura quanti metri ti mancano finché la distanza arriva a zero.
+4. Non apre mai l'app al posto tuo: il pulsante lo premi tu. È il "blocco di sicurezza" dell'agente.
+
+Costo zero: nessuna IA esterna, nessuna chiamata a pagamento, quello che scrivi alla Guida non esce dal browser. Per aggiungere una regola basta una riga in `RULES`: `[/parola|altra/, indiceApp, 'motivo']`.
+
 ## Aggiungere o modificare un'app
 
 In `index.html` modifica l'array `APPS`:

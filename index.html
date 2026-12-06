@@ -60,6 +60,14 @@ canvas{display:block;touch-action:none}
 .online b{color:var(--mint)}
 .load{position:fixed;inset:0;display:grid;place-items:center;color:var(--dim);font-size:15px}
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
+.goals{display:flex;flex-direction:column;gap:6px}
+.goals button{min-height:40px;text-align:left;border-radius:12px;border:1px solid #2a5547;background:#08110f;color:var(--ink);font:600 14px Overpass,sans-serif;padding:6px 12px;cursor:pointer}
+.goals button:hover,.goals button:focus-visible{border-color:var(--mint);outline:none}
+.goals form{display:flex;gap:6px;margin-top:2px}
+.goals input{flex:1;min-width:0;height:40px;border-radius:12px;border:1px solid #2a5547;background:#08110f;color:var(--ink);font:16px Overpass,sans-serif;padding:0 10px;outline:none}
+.goals input:focus{border-color:var(--mint)}
+.goals form button{flex:none;background:var(--mint);color:#04120d;border:0;font-weight:800;text-align:center}
+.log .gd b{color:#b48cff}
 .chat{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 420px));display:flex;flex-direction:column;gap:6px;z-index:3}
 .log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
@@ -94,6 +102,7 @@ canvas{display:block;touch-action:none}
   <li>I visitatori non si collegano tra loro: passa tutto da un server in Europa (Supabase), quindi <b>il tuo IP resta nascosto</b> agli altri. Nulla viene salvato.</li>
   <li><b>La città sotto la piazza:</b> città dimostrativa generata nel browser, nello stile di CITY FLIGHT di ATMOSPHERA. Non è una città reale.</li>
   <li><b>La Terra sotto la piazza:</b> immagini NASA Earth Observatory (Blue Marble: Next Generation; Earth at Night / Black Marble 2016), con il Sole nella posizione reale di questo momento. Le nuvole sono illustrative. L'uso delle immagini NASA non implica alcuna approvazione da parte della NASA.</li>
+  <li><b>Stanza Agente:</b> al centro della piazza il ciclo di un agente (ragiona, agisci, osserva). La Guida funziona con regole scritte nella pagina, senza intelligenza artificiale esterna: quello che le scrivi non esce dal tuo browser.</li>
   <li>Con il pulsante in alto puoi diventare invisibile in qualsiasi momento: continui a vedere gli altri, ma loro non vedono te.</li>
   <li><b>Chat:</b> i messaggi scritti arrivano solo agli avatar vicini, le frasi rapide a tutti. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
  </ul>
@@ -434,6 +443,79 @@ msgEl.addEventListener('focus',()=>{for(const k in keys)keys[k]=0});
 function updChat(){const ok=mode==='on'&&visible;[msgEl,sendBtn,qbtn].forEach(el=>el.disabled=!ok);
  msgEl.placeholder=mode!=='on'?'Chat non disponibile':!visible?'Sei invisibile: mostrati per scrivere':'Scrivi a chi ti è vicino…';if(!ok)quickEl.hidden=true}
 updChat();
+
+/* ---------- Stanza Agente: il ciclo chiuso Ragiona -> Agisci -> Osserva + una Guida a regole ----------
+   Nessuna IA a pagamento: la Guida sceglie il portale con regole scritte qui sotto, ti accompagna,
+   misura la distanza dall'obiettivo finché arriva a zero e non apre mai un'app al posto tuo. */
+const AG=new THREE.Group();AG.position.set(0,0,-3.5);S.add(AG);
+const AGY=2.7,AGR=1.25;
+const agRing=new THREE.Mesh(new THREE.TorusGeometry(AGR,.03,8,120),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.5}));agRing.position.y=AGY;AG.add(agRing);
+const agBase=new THREE.Mesh(new THREE.RingGeometry(1.3,1.42,64),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.45,side:THREE.DoubleSide}));agBase.rotation.x=-Math.PI/2;agBase.position.y=.04;AG.add(agBase);
+const agStem=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,AGY-AGR,6),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:.35}));agStem.position.y=(AGY-AGR)/2;AG.add(agStem);
+const PH=[{n:'Ragiona',c:0x4ff0c1,a:Math.PI/2},{n:'Agisci',c:0xffcf5a,a:-Math.PI/6},{n:'Osserva',c:0xffffff,a:Math.PI*7/6}];
+const agNodes=PH.map((p,k)=>{const g=new THREE.Group();g.position.set(Math.cos(p.a)*AGR,AGY+Math.sin(p.a)*AGR,0);AG.add(g);
+ const s=new THREE.Mesh(new THREE.SphereGeometry(.2,20,14),new THREE.MeshBasicMaterial({color:p.c}));g.add(s);
+ const h=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:p.c,transparent:true,opacity:.35,depthWrite:false,blending:THREE.AdditiveBlending}));h.scale.set(1.2,1.2,1);g.add(h);
+ const l=label(p.n,'',k===1?'#ffcf5a':'#e8f5f0');l.scale.set(2.2,.55,1);l.position.set(k===0?-1.15:k===1?.75:-.75,k===0?0:-.5,0);g.add(l);
+ return {g,s,h}});
+const agPulse=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:MINT,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));agPulse.scale.set(.7,.7,1);AG.add(agPulse);
+const agTitle=label('AGENTE','ciclo chiuso',  '#4ff0c1');agTitle.scale.set(3.4,.85,1);agTitle.position.y=AGY+AGR+.7;AG.add(agTitle);
+// scritta sul pavimento: ciclo aperto contro ciclo chiuso
+const plateTex=canvasTex(1024,190,(g)=>{g.textAlign='center';g.fillStyle='#8fb3a7';g.font='600 46px Overpass, sans-serif';g.fillText('Chat: risponde e si ferma',512,70);
+ g.fillStyle='#4ff0c1';g.shadowColor='#4ff0c1';g.shadowBlur=14;g.font='800 50px Overpass, sans-serif';g.fillText('Agente: ragiona · agisce · osserva · ripete',512,150)});
+const plate=new THREE.Mesh(new THREE.PlaneGeometry(7.2,1.34),new THREE.MeshBasicMaterial({map:plateTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+plate.rotation.x=-Math.PI/2;plate.position.set(0,.02,1.3);S.add(plate);
+let agPhase=-1,agAng=Math.PI/2;
+function setPhase(k){agPhase=k}
+function tickAgent(dt){
+ AG.rotation.y=Math.atan2(cam.position.x-AG.position.x,cam.position.z-AG.position.z);
+ const want=agPhase>=0?PH[agPhase].a:null;
+ if(!reduce){if(want===null)agAng-=dt*.9;else{let d=want-agAng;d=Math.atan2(Math.sin(d),Math.cos(d));agAng+=Math.abs(d)<.02?0:Math.sign(d)*Math.min(Math.abs(d),dt*3.2)}}
+ else if(want!==null)agAng=want;
+ agPulse.position.set(Math.cos(agAng)*AGR,AGY+Math.sin(agAng)*AGR,0);
+ agPulse.material.color.setHex(agPhase>=0?PH[agPhase].c:MINT);
+ agNodes.forEach((n,k)=>{const on=k===agPhase,sc=on?1.5+(reduce?0:Math.sin(t*6)*.15):1;n.s.scale.setScalar(sc);n.h.material.opacity+=((on?.95:.3)-n.h.material.opacity)*.12;n.h.scale.setScalar(on?2.2:1.2)})}
+
+const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8}];
+const RULES=[[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/fung|bosc|micel|natura|sentier/,6,'boschi e natura'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"],[/gioc|utilit|strument|laborator/,9,'strumenti e giochi']];
+const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(3.6,0,-1.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
+G.av.g.position.copy(G.home);
+{const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.6,.65,1);l.position.y=2.55;G.av.g.add(l)}
+function guideSay(txt){bubble(G.av,txt,false);logLine('Guida',txt,{cls:'gd'})}
+function guideStart(i,why){G.i=i;G.st='reason';G.t=0;setPhase(0);showCard(-1);
+ guideSay(`Ragiono: ${why}. Il portale giusto è ${APPS[i].n}.`)}
+function guideAsk(txt){const s=clean(txt).toLowerCase();if(!s)return;
+ const r=RULES.find(([re])=>re.test(s));
+ if(!r){setPhase(0);guideSay('Non ho una regola per questo, quindi non agisco. Prova con altre parole: officina, meteo, cielo, strada…');setTimeout(()=>{if(G.st==='idle')setPhase(-1)},2500);return}
+ guideStart(r[1],'mi chiedi '+r[2])}
+function tickGuide(dt){
+ const a=G.av,p=a.g.position;G.t+=dt;let sp=0;
+ const walk=(to,speed)=>{const v=new THREE.Vector3().subVectors(to,p).setY(0),d=v.length();if(d<.15)return true;
+  v.normalize();const step=Math.min(d,speed*dt);p.addScaledVector(v,step);sp=speed;
+  let r=Math.atan2(v.x,v.z)-a.g.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));a.g.rotation.y+=r*Math.min(1,dt*10);return false};
+ const face=q=>{let r=Math.atan2(q.x-p.x,q.z-p.z)-a.g.rotation.y;r=Math.atan2(Math.sin(r),Math.cos(r));a.g.rotation.y+=r*Math.min(1,dt*5)};
+ if(G.st==='idle'||G.st==='done')face(me.g.position);
+ if(G.st==='reason'&&G.t>1.8){const P=portals[G.i];
+  G.dest.copy(P.spot).add(new THREE.Vector3(1.5,0,0).applyQuaternion(P.g.quaternion));
+  target=P.spot.clone();G.st='act';G.t=0;setPhase(1);guideSay(`Agisco: ti accompagno a ${APPS[G.i].n}. Seguimi.`)}
+ else if(G.st==='act'){if(walk(G.dest,4.6)){G.st='observe';G.t=0;G.last=-9;setPhase(2)}}
+ else if(G.st==='observe'){face(me.g.position);const d=me.g.position.distanceTo(portals[G.i].spot);
+  if(d<1.4){G.st='done';G.t=0;setPhase(-1);guideSay("Obiettivo raggiunto: distanza zero. Ora entra tu dal pulsante, io non apro app al posto tuo.")}
+  else if(G.t>45){G.st='back';G.t=0;setPhase(-1);guideSay('Non ti vedo arrivare: torno al mio posto. Chiamami quando vuoi.')}
+  else if(G.t-G.last>2.5){G.last=G.t;bubble(a,`Osservo: mancano ${d.toFixed(1)} m`,false)}}
+ else if(G.st==='done'&&G.t>9){G.st='back';G.t=0}
+ else if(G.st==='back'){if(walk(G.home,3.4)){G.st='idle';G.t=0}}
+ animate(a,sp,dt)}
+function guideCard(){shown='g';
+ document.getElementById('cTag').textContent='Stanza Agente · demo a regole';document.getElementById('cName').textContent='Guida';
+ document.getElementById('cDesc').textContent="Dimmi cosa vuoi fare. Ragiono, ti accompagno al portale giusto e controllo che tu ci arrivi. Funziona con regole scritte, senza IA a pagamento.";
+ const act=document.getElementById('cAct');act.textContent='';const box=document.createElement('div');box.className='goals';
+ GOALS.forEach(gl=>{const b=document.createElement('button');b.type='button';b.textContent=gl.q;b.addEventListener('click',()=>guideStart(gl.i,'vuoi '+gl.q.toLowerCase()));box.append(b)});
+ const f=document.createElement('form');f.autocomplete='off';const inp=document.createElement('input');inp.maxLength=80;inp.placeholder='Oppure scrivi: es. grandine';inp.setAttribute('aria-label','Chiedi alla Guida');
+ ['keydown','keyup'].forEach(ev=>inp.addEventListener(ev,e=>e.stopPropagation()));inp.addEventListener('focus',()=>{for(const k in keys)keys[k]=0});
+ const go=document.createElement('button');go.type='submit';go.textContent='Vai';f.append(inp,go);
+ f.addEventListener('submit',e=>{e.preventDefault();guideAsk(inp.value)});box.append(f);act.append(box);card.classList.add('on')}
+
 function step(){
  const dt=Math.min(clk.getDelta(),.05);t+=dt;
  let ix=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x, iz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
@@ -454,7 +536,9 @@ function step(){
  portals.forEach((p,i)=>{const d=p.spot.distanceTo(me.g.position);if(d<best){best=d;near=i}
   const k=i===near?1:0;p.halo.material.opacity+=((k?.32:.14)-p.halo.material.opacity)*.1;
   if(!reduce){p.ring.rotation.z=Math.sin(t*.6+i)*.05;p.halo.scale.setScalar(1+Math.sin(t*2+i)*.02)}});
- showCard(near);
+ const nearGuide=near<0&&(G.st==='idle'||G.st==='done')&&me.g.position.distanceTo(G.av.g.position)<3.2;
+ if(nearGuide){if(shown!=='g')guideCard()}else showCard(near);
+ tickGuide(dt);tickAgent(dt);
  // remote players
  remotes.forEach(o=>{if(o.tx===undefined)return;const p=o.g.position,dx=o.tx-p.x,dz=o.tz-p.z,d=Math.hypot(dx,dz);const k=Math.min(1,dt*8);p.x+=dx*k;p.z+=dz*k;let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*k;animate(o,Math.min(d*12,5.5),dt)});
  // rimuove avatar silenziosi da oltre 70 s (le schede in background vengono rallentate dal browser)
