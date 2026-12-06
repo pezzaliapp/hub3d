@@ -478,13 +478,20 @@ const holoTex=canvasTex(1024,1024,(g,w,h)=>{const c=512,R=430;g.clearRect(0,0,w,
   g.moveTo(ex+Math.cos(ta)*50,ey+Math.sin(ta)*50);g.lineTo(ex+Math.cos(ta+2.4)*44,ey+Math.sin(ta+2.4)*44);g.lineTo(ex+Math.cos(ta-2.4)*44,ey+Math.sin(ta-2.4)*44);g.closePath();g.fill();
   const am=(a0+a1)/2+.08;g.save();g.translate(c+Math.cos(am)*(R-62),c+Math.sin(am)*(R-62));g.rotate(am+Math.PI/2);g.shadowBlur=14;
   g.font='800 68px Overpass, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,0,0);g.restore()});
- g.shadowBlur=18;g.shadowColor='#4ff0c1';g.fillStyle='rgba(79,240,193,.9)';g.font='800 64px Overpass, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('LOOP',c,c-14);
- g.font='600 30px Overpass, sans-serif';g.fillStyle='rgba(232,245,240,.75)';g.fillText('finché è sotto la soglia',c,c+42)});
+});
 const holo=new THREE.Mesh(new THREE.CircleGeometry(4.3,96),new THREE.MeshBasicMaterial({map:holoTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.95}));
 holo.rotation.x=-Math.PI/2;holo.position.set(AG.position.x,.035,AG.position.z);S.add(holo);
+const loopTex=canvasTex(512,256,(g)=>{g.textAlign='center';g.textBaseline='middle';g.shadowBlur=18;g.shadowColor='#4ff0c1';g.fillStyle='rgba(79,240,193,.95)';g.font='800 96px Overpass, sans-serif';g.fillText('LOOP',256,104);
+ g.shadowBlur=0;g.font='600 38px Overpass, sans-serif';g.fillStyle='rgba(232,245,240,.8)';g.fillText('finché è sotto la soglia',256,190)});
+const loopPlate=new THREE.Mesh(new THREE.PlaneGeometry(3.2,1.6),new THREE.MeshBasicMaterial({map:loopTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+loopPlate.rotation.x=-Math.PI/2;loopPlate.position.set(AG.position.x,.04,AG.position.z+.4);S.add(loopPlate);
+// l'installazione verticale sfuma quando ci si avvicina, cosi' non copre i portali
+const agSkip=new Set(agNodes.map(n=>n.h.material)),agMats=[];let agF=1;AG.traverse(o=>{if(o.material&&!agSkip.has(o.material)){o.material.transparent=true;o.material.depthWrite=false;agMats.push([o.material,o.material.opacity])}});
+
 let agPhase=-1,agAng=Math.PI/2;
 function setPhase(k){agPhase=k}
 function tickAgent(dt){
+ {const d=Math.hypot(me.g.position.x-AG.position.x,me.g.position.z-AG.position.z);agF=Math.min(1,Math.max(.12,(d-2.2)/3.5));agMats.forEach(([m,o])=>{m.opacity=o*agF});}
  if(!reduce)holo.rotation.z-=dt*(agPhase>=0?.9:.22);holo.material.opacity=.8+(reduce?0:Math.sin(t*2)*.12);
  AG.rotation.y=Math.atan2(cam.position.x-AG.position.x,cam.position.z-AG.position.z);
  const want=agPhase>=0?PH[agPhase].a:null;
@@ -492,7 +499,7 @@ function tickAgent(dt){
  else if(want!==null)agAng=want;
  agPulse.position.set(Math.cos(agAng)*AGR,AGY+Math.sin(agAng)*AGR,0);
  agPulse.material.color.setHex(agPhase>=0?PH[agPhase].c:MINT);
- agNodes.forEach((n,k)=>{const on=k===agPhase,sc=on?1.5+(reduce?0:Math.sin(t*6)*.15):1;n.s.scale.setScalar(sc);n.h.material.opacity+=((on?.95:.3)-n.h.material.opacity)*.12;n.h.scale.setScalar(on?2.2:1.2)})}
+ agNodes.forEach((n,k)=>{const on=k===agPhase,sc=on?1.5+(reduce?0:Math.sin(t*6)*.15):1;n.s.scale.setScalar(sc);n.h.material.opacity+=((on?.95:.3)*agF-n.h.material.opacity)*.12;n.h.scale.setScalar(on?2.2:1.2)})}
 
 const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8},{q:'Capire perché una macchina non va',i:10},{q:'Scoprire il libro sugli agenti',i:11}];
 const RULES=[[/diagnos|guast|non va|non funzion|si ferma|assistenz|squilibr|stallon|tallon/,10,'una prima diagnosi guidata'],[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/fung|bosc|micel|natura|sentier/,6,'boschi e natura'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/libr|agent|ebook|leggere|lettur/,11,'il nuovo libro sugli agenti'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"],[/gioc|utilit|strument|laborator/,9,'strumenti e giochi']];
