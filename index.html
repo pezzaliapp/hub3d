@@ -45,6 +45,9 @@ canvas{display:block;touch-action:none}
 .card .soon{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--amb);color:var(--amb);font-weight:600}
 @media (pointer:coarse){.card{left:16px;right:auto;bottom:auto;top:max(78px,calc(env(safe-area-inset-top) + 64px));transform:translateY(-160%)}.card.on{transform:none}}
 .net{position:fixed;right:16px;top:max(62px,calc(env(safe-area-inset-top) + 52px));display:flex;gap:6px}
+.zoom{position:fixed;right:16px;top:max(108px,calc(env(safe-area-inset-top) + 98px));display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:50%;background:#08110fcc;border:1px solid #2a5547;color:var(--ink);font:800 18px Overpass,sans-serif;cursor:pointer;line-height:1}
+.zoom button:hover,.zoom button:focus-visible{border-color:var(--mint);outline:none}
 .info{width:36px;height:36px;border-radius:50%;background:#08110fcc;border:1px solid #2a5547;color:var(--dim);font:800 15px Overpass,sans-serif;cursor:pointer}
 .online{font:600 13px Overpass,sans-serif;color:var(--ink);background:#08110fcc;border:1px solid #2a5547;border-radius:18px;padding:0 14px;min-height:36px;cursor:pointer}
 .online:hover,.online:focus-visible{border-color:var(--mint);outline:none}
@@ -94,6 +97,7 @@ canvas{display:block;touch-action:none}
   <div class="sw" id="sw" aria-label="Colore avatar"></div>
 </div>
 <div class="net"><button class="online" id="online" type="button">Piazza in avvio…</button><button class="info" id="info" type="button" aria-label="Privacy della piazza">i</button></div>
+<div class="zoom" role="group" aria-label="Vista"><button type="button" id="zIn" aria-label="Avvicina la vista" title="Avvicina">+</button><button type="button" id="zOut" aria-label="Allontana la vista" title="Allontana">−</button><button type="button" id="zFull" aria-label="Schermo intero" title="Schermo intero">⛶</button></div>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
  <h2 id="dlgT">La piazza condivisa e la tua privacy</h2>
  <ul>
@@ -109,7 +113,7 @@ canvas{display:block;touch-action:none}
  <div class="row"><button class="ok" id="dlgOk" type="button">Ho capito</button></div>
 </div></div>
 <div class="joy" id="joy"><i id="knob"></i></div>
-<div class="hint" id="hint">WASD / frecce per camminare · tocca un portale per andarci · trascina per ruotare</div>
+<div class="hint" id="hint">WASD / frecce per camminare · tocca un portale per andarci · trascina per ruotare · rotellina o + − per lo zoom</div>
 <div class="chat" id="chat">
  <div class="log" id="log" aria-live="polite"></div>
  <div class="quick" id="quick" hidden></div>
@@ -351,8 +355,18 @@ jEl.addEventListener('pointermove',e=>{if(jEl.hasPointerCapture(e.pointerId))jmo
 const jend=()=>{joy={x:0,y:0};knob.style.transform=''};jEl.addEventListener('pointerup',jend);jEl.addEventListener('pointercancel',jend);
 function jmove(e){const r=jEl.getBoundingClientRect();let x=e.clientX-r.left-60,y=e.clientY-r.top-60;const d=Math.hypot(x,y);if(d>48){x*=48/d;y*=48/d}joy={x:x/48,y:y/48};knob.style.transform=`translate(${x}px,${y}px)`;target=null}
 const cv=R.domElement,ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let drag=null;
-cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw:camYaw,moved:false};cv.setPointerCapture(e.pointerId)});
-cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;camYaw=drag.yaw-dx*.006});
+let camZoom=1;const setZoom=z=>{camZoom=Math.min(2.2,Math.max(.45,z))};
+addEventListener('wheel',e=>{if(e.target!==cv)return;e.preventDefault();setZoom(camZoom*Math.exp(e.deltaY*.0012))},{passive:false});
+const ptrs=new Map();let pinch=null;
+cv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:camZoom}}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(d>10)setZoom(pinch.z*pinch.d/d);if(drag)drag.moved=true}});
+['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null}));
+document.getElementById('zIn').onclick=()=>setZoom(camZoom/1.25);document.getElementById('zOut').onclick=()=>setZoom(camZoom*1.25);
+document.getElementById('zFull').onclick=()=>{const d=document;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d)}else{const el=d.documentElement;(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el)}};
+if(!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen))document.getElementById('zFull').hidden=true;
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(e.key==='+'||e.key==='=')setZoom(camZoom/1.25);if(e.key==='-')setZoom(camZoom*1.25)});
+cv.addEventListener('pointerdown',e=>{if(ptrs.size>1)return;drag={x:e.clientX,y:e.clientY,yaw:camYaw,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag||pinch)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;camYaw=drag.yaw-dx*.006});
 cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved){ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,cam);
  const h=ray.intersectObjects(hit)[0];if(h)target=portals[h.object.userData.i].spot.clone();else{const f=ray.intersectObject(floor)[0];if(f)target=f.point.setY(0)}}drag=null});
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();R.setSize(innerWidth,innerHeight)});
@@ -491,7 +505,7 @@ const agSkip=new Set(agNodes.map(n=>n.h.material)),agMats=[];let agF=1;AG.traver
 let agPhase=-1,agAng=Math.PI/2;
 function setPhase(k){agPhase=k}
 function tickAgent(dt){
- {const d=Math.hypot(me.g.position.x-AG.position.x,me.g.position.z-AG.position.z);agF=Math.min(1,Math.max(.12,(d-2.2)/3.5));agMats.forEach(([m,o])=>{m.opacity=o*agF});}
+ {const d=Math.min(Math.hypot(me.g.position.x-AG.position.x,me.g.position.z-AG.position.z),Math.hypot(cam.position.x-AG.position.x,cam.position.z-AG.position.z)+1);agF=Math.min(1,Math.max(.12,(d-2.2)/3.5));agMats.forEach(([m,o])=>{m.opacity=o*agF});}
  if(!reduce)holo.rotation.z-=dt*(agPhase>=0?.9:.22);holo.material.opacity=.8+(reduce?0:Math.sin(t*2)*.12);
  AG.rotation.y=Math.atan2(cam.position.x-AG.position.x,cam.position.z-AG.position.z);
  const want=agPhase>=0?PH[agPhase].a:null;
@@ -530,7 +544,33 @@ function tickGuide(dt){
   else if(G.t-G.last>2.5){G.last=G.t;bubble(a,`Osservo: mancano ${d.toFixed(1)} m`,false)}}
  else if(G.st==='done'&&G.t>9){G.st='back';G.t=0}
  else if(G.st==='back'){if(walk(G.home,3.4)){G.st='idle';G.t=0}}
+ else if(G.st==='greet'){if(walk(G.dest,3.8)){G.st='idle';G.t=0}}
+ else if(G.st==='idle'&&G.t>40&&p.distanceTo(G.home)>1&&me.g.position.distanceTo(p)>8){G.st='back';G.t=0}
  animate(a,sp,dt)}
+/* ---------- il cervello dell'agente: si accende quando entri al centro del loop ---------- */
+const BR={g:new THREE.Group(),on:0,t:0,step:-1,last:-1e9};BR.g.position.set(AG.position.x,0,AG.position.z);S.add(BR.g);
+BR.core=new THREE.Mesh(new THREE.IcosahedronGeometry(.55,1),new THREE.MeshBasicMaterial({color:MINT,wireframe:true,transparent:true,opacity:0}));BR.core.position.y=2.7;BR.g.add(BR.core);
+BR.in=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,0),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));BR.in.position.y=2.7;BR.g.add(BR.in);
+BR.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:MINT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));BR.glow.scale.set(3.2,3.2,1);BR.glow.position.y=2.7;BR.g.add(BR.glow);
+BR.beam=new THREE.Mesh(new THREE.CylinderGeometry(.02,.5,2.7,24,1,true),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));BR.beam.position.y=1.35;BR.g.add(BR.beam);
+const BRAIN={g:BR.g,bub:null};
+function brainSay(txt){bubble(BRAIN,txt,false);logLine('Agente',txt,{cls:'gd'})}
+const BR_SEQ=[[0,()=>{setPhase(0);brainSay('Ciao! Sei al centro del loop. Io ragiono, agisco e osservo.')}],
+ [3.4,()=>{setPhase(1);brainSay('Ti presento la Guida: ti porta al portale giusto.')}],
+ [5.2,()=>{setPhase(2);if(G.st==='idle'||G.st==='done'){const v=new THREE.Vector3().subVectors(G.av.g.position,me.g.position).setY(0);if(v.length()>2.6){G.dest.copy(me.g.position).add(v.normalize().multiplyScalar(2.4));G.st='greet';G.t=0}}}],
+ [6.4,()=>{guideSay('Ciao, sono la Guida! Vieni da me e dimmi cosa vuoi fare.')}],
+ [9.5,()=>{setPhase(-1)}]];
+function tickBrain(dt){
+ const d=Math.hypot(me.g.position.x-BR.g.position.x,me.g.position.z-BR.g.position.z);
+ if(BR.step<0&&d<1.7&&performance.now()-BR.last>60000&&(G.st==='idle'||G.st==='done')){BR.step=0;BR.t=0;BR.last=performance.now()}
+ if(BR.step>=0){BR.t+=dt;while(BR.step<BR_SEQ.length&&BR.t>=BR_SEQ[BR.step][0]){BR_SEQ[BR.step][1]();BR.step++}if(BR.step>=BR_SEQ.length&&BR.t>11)BR.step=-1}
+ const want=BR.step>=0?1:0;BR.on+=(want-BR.on)*Math.min(1,dt*3);
+ const col=agPhase>=0?PH[agPhase].c:MINT,s=.3+.7*BR.on+(reduce?0:Math.sin(t*5)*.06*BR.on);
+ BR.core.material.color.setHex(col);BR.glow.material.color.setHex(col);BR.beam.material.color.setHex(col);
+ BR.core.material.opacity=.9*BR.on;BR.in.material.opacity=.75*BR.on;BR.glow.material.opacity=.8*BR.on;BR.beam.material.opacity=.18*BR.on;
+ BR.core.scale.setScalar(s);BR.in.scale.setScalar(s);BR.glow.scale.setScalar(3.2*s);
+ if(!reduce){BR.core.rotation.y+=dt*1.4;BR.core.rotation.x+=dt*.6;BR.in.rotation.y-=dt*2}
+}
 function guideCard(){shown='g';
  document.getElementById('cTag').textContent='Stanza Agente · demo a regole';document.getElementById('cName').textContent='Guida';
  document.getElementById('cDesc').textContent="Dimmi cosa vuoi fare. Ragiono, ti accompagno al portale giusto e controllo che tu ci arrivi. Funziona con regole scritte, senza IA a pagamento.";
@@ -554,7 +594,7 @@ function step(){
  animate(me,sp,dt);
  if(moved&&hintEl.style.opacity!=='0')hintEl.style.opacity='0';
  // camera
- const port=innerWidth<innerHeight,off=new THREE.Vector3(0,port?8:5.2,port?14:8.5).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw);
+ const port=innerWidth<innerHeight,off=new THREE.Vector3(0,port?8:5.2,port?14:8.5).multiplyScalar(camZoom).applyAxisAngle(new THREE.Vector3(0,1,0),camYaw);
  cam.position.lerp(me.g.position.clone().add(off),Math.min(1,dt*5));cam.lookAt(me.g.position.x,me.g.position.y+1.6,me.g.position.z);
  // portals
  let near=-1,best=3.2;
@@ -563,7 +603,7 @@ function step(){
   if(!reduce){p.ring.rotation.z=Math.sin(t*.6+i)*.05;p.halo.scale.setScalar(1+Math.sin(t*2+i)*.02)}});
  const nearGuide=near<0&&(G.st==='idle'||G.st==='done')&&me.g.position.distanceTo(G.av.g.position)<3.2;
  if(nearGuide){if(shown!=='g')guideCard()}else showCard(near);
- tickGuide(dt);tickAgent(dt);
+ tickGuide(dt);tickAgent(dt);tickBrain(dt);
  // remote players
  remotes.forEach(o=>{if(o.tx===undefined)return;const p=o.g.position,dx=o.tx-p.x,dz=o.tz-p.z,d=Math.hypot(dx,dz);const k=Math.min(1,dt*8);p.x+=dx*k;p.z+=dz*k;let dr=o.tr-o.g.rotation.y;dr=Math.atan2(Math.sin(dr),Math.cos(dr));o.g.rotation.y+=dr*k;animate(o,Math.min(d*12,5.5),dt)});
  // rimuove avatar silenziosi da oltre 70 s (le schede in background vengono rallentate dal browser)
