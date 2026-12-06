@@ -112,3 +112,7 @@ In `diagnosi/` c'è una prima diagnosi guidata per equilibratrice, smontagomme e
 ## Vista
 
 Zoom con la rotellina, il pizzico sul telefono, i tasti + e − o i pulsanti a destra; il pulsante ⛶ apre lo schermo intero.
+
+## Preventivo in tasca
+
+Il portale **Preventivo in tasca** porta all'app per i preventivi (prodotti, trasporto, rata di noleggio) con la schermata *Margine garantito*. La Guida ci accompagna se le scrivi «preventivo», «sconto» o «margine».
