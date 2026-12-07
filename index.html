@@ -456,10 +456,11 @@ setOnline();
 const PRESETS=['👋 Ciao!','👍','Da dove ti colleghi?','Hai provato NOWCAST?','Ci vediamo in Officina 3D','Bello qui!'];
 const MAXLEN=140, muted=new Set(), lastFrom=new Map(), bubbles=[];
 let lastSent=-1e9;
-const BAD=['cazz','fanc','vaffa','stronz','troia','puttan','merd','coglion','minchi','porco dio','porcodio','dio can','diocan','frocio','negro','fuck','shit','bitch','cunt','nigg','fag','whore'];
+// parolacce: solo a inizio parola o come parola intera, cosi' "fagioli" o "negroni" restano intatti
+const BAD=/(^|[^\p{L}])((?:cazz|fanc|vaffa|stronz|puttan|merd|coglion|minchi)\p{L}*|troi[ae]|porco ?dio|dio ?can\p{L}*|froci[oe]?|negr[oiae]|fuck\p{L}*|shit(?:ty|s)?|bitch\p{L}*|cunt\p{L}*|nigg\p{L}*|fag(?:s|got\p{L}*)?|whore\p{L}*)(?!\p{L})/giu;
 const LINK=/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|it|net|org|io|app|ru|xyz|ly|me|co)\b|@[a-z0-9_]{3,}|\b\d{6,}\b)/i;
 function clean(t){t=String(t||'').replace(/[\u0000-\u001f\u007f​-‏‪-‮]/g,'').replace(/\s+/g,' ').trim().slice(0,MAXLEN);
- let low=t.toLowerCase();for(const w of BAD){let i;while((i=low.indexOf(w))>=0){t=t.slice(0,i)+'*'.repeat(w.length)+t.slice(i+w.length);low=t.toLowerCase()}}return t}
+ return t.replace(BAD,(m,a,w)=>a+'*'.repeat(w.length)).replace(BAD,(m,a,w)=>a+'*'.repeat(w.length))}
 function bubbleTex(text){return canvasTex(512,180,(g,w,h)=>{g.font='600 30px Overpass, sans-serif';
  const words=text.split(' '),lines=[];let cur='';for(const wd of words){const tt=cur?cur+' '+wd:wd;if(g.measureText(tt).width>460&&cur){lines.push(cur);cur=wd}else cur=tt}lines.push(cur);
  const L=lines.slice(0,3);if(lines.length>3)L[2]=L[2].replace(/.{0,2}$/,'…');
