@@ -76,7 +76,11 @@ canvas{display:block;touch-action:none}
  .goals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
  .goals button{min-height:44px;font-size:13px;line-height:1.2;padding:6px 10px}
  .goals form{grid-column:1/-1}
- body:has(.card.on.guida) .chat{display:none}}
+ body:has(.card.on) .chat{display:none}
+ .card{max-height:calc(100dvh - 170px);overflow-y:auto;padding:14px 16px}
+ .card p{font-size:15px;line-height:1.4;margin-bottom:10px}
+ .log div{font-size:14px;line-height:1.35;padding:6px 10px}
+ .log div:not(:last-child){display:none}}
 .chat{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 420px));display:flex;flex-direction:column;gap:6px;z-index:3}
 .log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
@@ -527,7 +531,8 @@ const RULES=[[/pubblicaz|libri|romanz|noir|autore|kindle|amazon|origami|quadern/
 const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(5.6,0,.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
 G.av.g.position.copy(G.home);
 {const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.0,.5,1);l.position.y=2.45;G.av.g.add(l)}
-function guideSay(txt){bubble(G.av,txt,false);logLine('Guida',txt,{cls:'gd'})}
+function clearBub(av){if(av&&av.bub){av.g.remove(av.bub);av.bub=null}}
+function guideSay(txt){clearBub(BRAIN);bubble(G.av,txt,false);logLine('Guida',txt,{cls:'gd'})}
 function guideStart(i,why){G.i=i;G.st='reason';G.t=0;setPhase(0);showCard(-1);
  guideSay(`Ragiono: ${why}. Il portale giusto è ${APPS[i].n}.`)}
 function guideAsk(txt){const s=clean(txt).toLowerCase();if(!s)return;
@@ -561,7 +566,7 @@ BR.in=new THREE.Mesh(new THREE.IcosahedronGeometry(.32,0),new THREE.MeshBasicMat
 BR.glow=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:MINT,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));BR.glow.scale.set(3.2,3.2,1);BR.glow.position.y=2.7;BR.g.add(BR.glow);
 BR.beam=new THREE.Mesh(new THREE.CylinderGeometry(.02,.5,2.7,24,1,true),new THREE.MeshBasicMaterial({color:MINT,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));BR.beam.position.y=1.35;BR.g.add(BR.beam);
 const BRAIN={g:BR.g,bub:null};
-function brainSay(txt){bubble(BRAIN,txt,false);logLine('Agente',txt,{cls:'gd'})}
+function brainSay(txt){clearBub(G.av);bubble(BRAIN,txt,false);logLine('Agente',txt,{cls:'gd'})}
 const BR_SEQ=[[0,()=>{setPhase(0);brainSay('Ciao! Sei al centro del loop. Io ragiono, agisco e osservo.')}],
  [3.4,()=>{setPhase(1);brainSay('Ti presento la Guida: ti porta al portale giusto.')}],
  [5.2,()=>{setPhase(2);if(G.st==='idle'||G.st==='done'){const v=new THREE.Vector3().subVectors(G.av.g.position,me.g.position).setY(0);if(v.length()>2.6){G.dest.copy(me.g.position).add(v.normalize().multiplyScalar(2.4));G.st='greet';G.t=0}}}],
