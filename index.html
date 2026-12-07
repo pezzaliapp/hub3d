@@ -71,16 +71,7 @@ canvas{display:block;touch-action:none}
 .goals input:focus{border-color:var(--mint)}
 .goals form button{flex:none;background:var(--mint);color:#04120d;border:0;font-weight:800;text-align:center}
 .log .gd b{color:#b48cff}
-@media (max-width:600px){.card.guida{max-height:calc(100dvh - 150px);overflow-y:auto;padding:14px 14px 12px}
- .card.guida p{display:none}.card.guida h2{font-size:19px;margin-bottom:8px}
- .goals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
- .goals button{min-height:44px;font-size:13px;line-height:1.2;padding:6px 10px}
- .goals form{grid-column:1/-1}
- body:has(.card.on) .chat{display:none}
- .card{max-height:calc(100dvh - 170px);overflow-y:auto;padding:14px 16px}
- .card p{font-size:15px;line-height:1.4;margin-bottom:10px}
- .log div{font-size:14px;line-height:1.35;padding:6px 10px}
- .log div:not(:last-child){display:none}}
+
 .chat{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 420px));display:flex;flex-direction:column;gap:6px;z-index:3}
 .log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
@@ -98,6 +89,41 @@ canvas{display:block;touch-action:none}
 @media (max-width:900px){.chat{left:auto;right:12px;transform:none;width:min(440px,calc(100vw - 24px))}.card{bottom:auto;top:max(110px,calc(env(safe-area-inset-top) + 100px));transform:translateY(-200%)}.card.on{transform:none}}
 @media (pointer:coarse){.chat{left:156px;right:12px;width:auto;bottom:max(14px,env(safe-area-inset-bottom))}.hint{display:none}}
 @media (pointer:coarse) and (max-width:600px){.chat{left:12px;bottom:max(190px,calc(env(safe-area-inset-bottom) + 180px))}}
+/* Telefono: un solo pannello in basso, una cosa alla volta */
+.chatbtn{display:none}
+@media (max-width:600px){
+ .brand small{display:none}.under{margin-top:6px}
+ .net{top:max(100px,calc(env(safe-area-inset-top) + 90px))}
+ .zoom{top:max(146px,calc(env(safe-area-inset-top) + 136px))}
+ .online{min-height:34px;padding:0 10px;font-size:12px}
+ .chatbtn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#08110fcc;border:1px solid #2a5547;color:var(--ink);font-size:16px;cursor:pointer;padding:0}
+ body.chat-on .chatbtn{background:var(--mint);color:#04120d;border-color:var(--mint)}
+ .joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px))}
+ .card,.chat{left:12px;right:12px;width:auto;transform:none;top:auto;bottom:max(156px,calc(env(safe-area-inset-bottom) + 146px))}
+ .card{padding:12px 14px;border-radius:16px;max-height:calc(100dvh - 330px);overflow-y:auto;transition:opacity .25s,transform .25s;transform:translateY(16px)}
+ .card.on{transform:none}
+ .card:not(.guida){display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:center;cursor:pointer}
+ .card:not(.guida) .tag{grid-column:1;font-size:12px}
+ .card:not(.guida) h2{grid-column:1;font-size:19px;margin:0}
+ .card:not(.guida) h2::after{content:' ▾';font-size:13px;color:var(--dim)}
+ .card.open:not(.guida) h2::after{content:' ▴'}
+ .card:not(.guida) #cAct{grid-column:2;grid-row:1/3}
+ .card:not(.guida) #cAct a,.card:not(.guida) .soon{min-height:44px;padding:0 14px;font-size:15px}
+ .card:not(.guida) p{grid-column:1/-1;display:none;margin:8px 0 0;font-size:15px;line-height:1.4}
+ .card.open:not(.guida) p{display:block}
+ .card.guida p{display:none}.card.guida h2{font-size:19px;margin-bottom:8px}
+ .goals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .goals button{min-height:44px;font-size:13px;line-height:1.2;padding:6px 10px}
+ .goals form{grid-column:1/-1}
+ .chat .bar,.chat .quick{display:none}
+ body.chat-on .chat .bar{display:flex}body.chat-on .chat .quick:not([hidden]){display:flex}
+ body:has(.card.on):not(.chat-on) .log{display:none}
+ body.chat-on .card{display:none}
+ .log{align-items:stretch}
+ .log div{font-size:15px;line-height:1.35;padding:8px 12px;text-align:center;border-radius:14px}
+ body:not(.chat-on) .log div:not(:last-child){display:none}
+ body.chat-on .log div:not(:nth-last-child(-n+2)){display:none}
+}
 </style>
 </head>
 <body>
@@ -106,7 +132,7 @@ canvas{display:block;touch-action:none}
   <div><div class="brand">Pezzali<b>Hub</b> 3D <span class="mv">MetaVerso</span><small>Il territorio in tempo reale</small></div><div class="under" id="under" role="group" aria-label="Cosa vedere sotto la piazza"><button data-u="city" aria-pressed="false">Città</button><button data-u="earth" aria-pressed="false">Terra</button></div></div>
   <div class="sw" id="sw" aria-label="Colore avatar"></div>
 </div>
-<div class="net"><button class="online" id="online" type="button">Piazza in avvio…</button><button class="info" id="info" type="button" aria-label="Privacy della piazza">i</button></div>
+<div class="net"><button class="online" id="online" type="button">Piazza in avvio…</button><button class="info" id="info" type="button" aria-label="Privacy della piazza">i</button><button class="chatbtn" id="chatBtn" type="button" aria-label="Apri la chat" aria-pressed="false">💬</button></div>
 <div class="zoom" role="group" aria-label="Vista"><button type="button" id="zIn" aria-label="Avvicina la vista" title="Avvicina">+</button><button type="button" id="zOut" aria-label="Allontana la vista" title="Allontana">−</button><button type="button" id="zFull" aria-label="Schermo intero" title="Schermo intero">⛶</button></div>
 <div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT"><div>
  <h2 id="dlgT">La piazza condivisa e la tua privacy</h2>
@@ -384,7 +410,9 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 
 /* ---------- card ---------- */
 const card=document.getElementById('card');let shown=-1;
-function showCard(i){if(i===shown)return;shown=i;card.classList.remove('guida');if(i<0){card.classList.remove('on');return}const a=APPS[i];
+card.addEventListener('click',e=>{if(card.classList.contains('guida')||e.target.closest('a,button,input'))return;card.classList.toggle('open')});
+document.getElementById('chatBtn').addEventListener('click',e=>{const on=document.body.classList.toggle('chat-on');e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.setAttribute('aria-label',on?'Chiudi la chat':'Apri la chat')});
+function showCard(i){if(i===shown)return;shown=i;card.classList.remove('guida','open');if(i<0){card.classList.remove('on');return}const a=APPS[i];
  document.getElementById('cTag').textContent=a.t;document.getElementById('cName').textContent=a.n;document.getElementById('cDesc').textContent=a.d;
  const act=document.getElementById('cAct');act.textContent='';
  if(a.u){const l=document.createElement('a');l.href=a.u;l.target='_blank';l.rel='noopener';l.textContent="Entra nell'app →";act.append(l)}
@@ -583,7 +611,7 @@ function tickBrain(dt){
  BR.core.scale.setScalar(s);BR.in.scale.setScalar(s);BR.glow.scale.setScalar(3.2*s);
  if(!reduce){BR.core.rotation.y+=dt*1.4;BR.core.rotation.x+=dt*.6;BR.in.rotation.y-=dt*2}
 }
-function guideCard(){shown='g';card.classList.add('guida');
+function guideCard(){shown='g';card.classList.remove('open');card.classList.add('guida');
  document.getElementById('cTag').textContent='Stanza Agente · demo a regole';document.getElementById('cName').textContent='Guida';
  document.getElementById('cDesc').textContent="Dimmi cosa vuoi fare. Ragiono, ti accompagno al portale giusto e controllo che tu ci arrivi. Funziona con regole scritte, senza IA a pagamento.";
  const act=document.getElementById('cAct');act.textContent='';const box=document.createElement('div');box.className='goals';
