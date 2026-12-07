@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bacheca · PezzaliHub 3D</title>
+<meta name="description" content="Documenti, aggiornamenti delle app e nuovi libri condivisi da Alessandro Pezzali nella piazza di PezzaliHub 3D.">
+<meta name="theme-color" content="#08110f">
+<meta property="og:title" content="Bacheca · PezzaliHub 3D">
+<meta property="og:description" content="Documenti, aggiornamenti delle app e nuovi libri da scaricare.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://www.alessandropezzali.it/hub3d/bacheca/">
+<meta property="og:image" content="https://www.alessandropezzali.it/hub3d/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--bg:#08110f;--panel:#0e1916;--panel2:#13201c;--ink:#f1f5f3;--muted:#9baca6;--line:#23332e;--mint:#4ff0c1;--amber:#ffcf5a;--red:#ff8a7a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{width:min(760px,calc(100% - 32px));margin:auto;padding:28px 0 60px}
+a{color:var(--mint)}
+.back{display:inline-flex;align-items:center;min-height:48px;text-decoration:none;font-weight:600}
+h1{font-size:clamp(30px,6vw,44px);letter-spacing:-.03em;line-height:1.05;margin:6px 0 10px}
+.kicker{color:var(--mint);font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.lead{color:var(--muted);margin:0 0 22px}
+.box{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin:0 0 16px}
+.posta{border-color:var(--mint)}
+.posta h2{margin:0 0 4px;font-size:21px}.posta p{margin:0 0 14px;color:var(--muted);font-size:15px}
+label{display:block;font-size:15px;font-weight:600;margin:12px 0 6px}
+input[type=text],input[type=email],textarea{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:#0b1513;color:var(--ink);font:17px Inter,system-ui,sans-serif;padding:10px 12px}
+textarea{min-height:80px;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--mint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:24px;border:0;font:700 16px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+.pieno{background:var(--mint);color:#04120d}.vuoto{background:none;border:1.5px solid var(--mint);color:var(--mint)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.scegli{width:100%;min-height:64px;border:1.5px dashed var(--mint);background:#0b1513;color:var(--ink);border-radius:16px;font:600 17px Inter,system-ui,sans-serif;cursor:pointer}
+.scelto{margin:8px 0 0;font-size:15px;color:var(--mint)}
+.riga{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
+.stato{font-size:15px;color:var(--muted);margin:10px 0 0}.stato.err{color:var(--red)}.stato.ok{color:var(--mint)}
+.ann{background:linear-gradient(145deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:20px;padding:18px 22px;margin:0 0 14px}
+.ann.nuovo{border-color:var(--mint)}
+.meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--muted);margin:0 0 4px}
+.tipo{color:var(--mint);font-weight:700}
+.badge{background:var(--amber);color:#1a1402;font-weight:800;font-size:12px;border-radius:10px;padding:1px 8px}
+.ann h3{font-size:20px;line-height:1.25;margin:0 0 6px;overflow-wrap:anywhere}
+.ann p{margin:0 0 12px;color:#d5e3de;white-space:pre-line}
+.ann img{display:block;width:100%;max-height:420px;object-fit:contain;background:#050b0a;border-radius:14px;border:1px solid var(--line);margin:4px 0 12px}
+.az{display:flex;flex-wrap:wrap;gap:10px}
+.togli{background:none;border:0;color:var(--muted);font:600 15px Inter,system-ui,sans-serif;text-decoration:underline;min-height:48px;cursor:pointer;padding:0 6px}
+.vuota{color:var(--muted)}
+footer{margin-top:28px;font-size:14px;color:var(--muted)}
+footer button{background:none;border:0;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;min-height:48px;padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="wrap">
+<a class="back" href="../">← Torna in piazza</a>
+<div class="kicker">PezzaliHub 3D</div>
+<h1>Bacheca</h1>
+<p class="lead">Documenti, aggiornamenti delle app e nuovi libri da scaricare. Il più recente è in alto.</p>
+
+<section class="box posta" id="posta" hidden aria-labelledby="tPosta">
+ <h2 id="tPosta">📎 Invia un documento</h2>
+ <p>Arriva subito a chi è in piazza e resta qui in bacheca. PDF, immagini, Word, Excel, PowerPoint: fino a 50 MB.</p>
+ <input type="file" id="file" hidden>
+ <button class="scegli" id="scegli" type="button">Scegli il file dal Mac o dal telefono</button>
+ <div class="scelto" id="scelto" aria-live="polite"></div>
+ <label for="titolo">Titolo</label>
+ <input type="text" id="titolo" maxlength="90" placeholder="Es. Listino 2027">
+ <label for="nota">Due righe (facoltativo)</label>
+ <textarea id="nota" maxlength="400" placeholder="Di cosa si tratta, o cosa vuoi sapere da chi lo legge."></textarea>
+ <div class="riga"><button class="btn pieno" id="invia" type="button" disabled>Invia in bacheca</button><button class="togli" id="esci" type="button">Esci</button></div>
+ <div class="stato" id="stInvio" aria-live="polite"></div>
+</section>
+
+<div id="lista" aria-live="polite"><p class="vuota">Carico la bacheca…</p></div>
+
+<section class="box" id="accesso" hidden aria-labelledby="tAcc">
+ <h2 id="tAcc" style="margin:0 0 6px;font-size:20px">Accesso autore</h2>
+ <p style="margin:0 0 6px;color:var(--muted);font-size:15px">Ti mando per email un link per entrare. Funziona solo con l'indirizzo dell'autore.</p>
+ <label for="email">La tua email</label>
+ <input type="email" id="email" autocomplete="email" inputmode="email">
+ <div class="riga"><button class="btn pieno" id="link" type="button">Mandami il link</button></div>
+ <div class="stato" id="stAcc" aria-live="polite"></div>
+</section>
+
+<footer>I documenti li condivide Alessandro Pezzali. I visitatori non caricano nulla e nessun loro dato viene salvato.<br><button id="sonoIo" type="button">Sei l'autore? Accedi per inviare</button></footer>
+</main>
+<script type="module">
+const SUPABASE_URL='https://lfidzurppbjitwtyzxjd.supabase.co';
+const SUPABASE_KEY='sb_publishable_BKe4KN-QNPg-r0reDhycyQ_axGCp1Xi';
+const BUCKET='bacheca', MAX=50*1024*1024;
+const EST={pdf:'PDF',doc:'Word',docx:'Word',odt:'Documento',rtf:'Documento',txt:'Testo',xls:'Excel',xlsx:'Excel',csv:'Tabella',ods:'Tabella',ppt:'PowerPoint',pptx:'PowerPoint',key:'Keynote',pages:'Pages',numbers:'Numbers',jpg:'Immagine',jpeg:'Immagine',png:'Immagine',webp:'Immagine',gif:'Immagine',heic:'Foto',epub:'Ebook',zip:'Archivio',mp4:'Video',mov:'Video',mp3:'Audio',m4a:'Audio'};
+const IMG=/^(jpe?g|png|webp|gif)$/;
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const ext=n=>((n||'').split('.').pop()||'').toLowerCase();
+const fmtData=d=>new Date(d).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'});
+const fmtMB=b=>b>=1048576?(b/1048576).toLocaleString('it-IT',{maximumFractionDigits:1})+' MB':Math.max(1,Math.round(b/1024))+' kB';
+const titoloDa=n=>n.replace(/\.[^.]+$/,'').replace(/[_-]+/g,' ').replace(/\s+/g,' ').trim();
+let visto='';try{visto=localStorage.getItem('hub3d-bacheca')||''}catch(e){}
+
+let createClient;try{({createClient}=await import('https://esm.run/@supabase/supabase-js@2.119.0'))}catch(e){$('lista').innerHTML='<p class="vuota">La bacheca non è raggiungibile in questo momento. Riprova tra poco.</p>';$('sonoIo').hidden=true;throw e}
+const sb=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,detectSessionInUrl:true}});
+let autore=false;
+
+async function carica(){
+ const {data,error}=await sb.from('bacheca').select('*').order('created_at',{ascending:false}).limit(200);
+ const L=$('lista');L.textContent='';
+ if(error){L.append(el('p','vuota','La bacheca non è raggiungibile in questo momento. Riprova tra poco.'));return}
+ if(!data.length){L.append(el('p','vuota','Ancora nessun documento.'));return}
+ for(const r of data){
+  const url=sb.storage.from(BUCKET).getPublicUrl(r.path).data.publicUrl;const e=ext(r.path);
+  const c=el('article','ann'+(visto&&r.created_at>visto?' nuovo':''));
+  const m=el('div','meta');m.append(el('span','tipo',EST[e]||'File'),el('span','',fmtData(r.created_at)));if(r.size)m.append(el('span','',fmtMB(r.size)));
+  if(visto&&r.created_at>visto)m.append(el('span','badge','Nuovo'));c.append(m);
+  c.append(el('h3','',r.titolo));if(r.nota)c.append(el('p','',r.nota));
+  if(IMG.test(e)){const i=el('img');i.src=url;i.alt=r.titolo;i.loading='lazy';c.append(i)}
+  const az=el('div','az');
+  const a=el('a','btn pieno','↓ Scarica '+(EST[e]||'file'));a.href=url+'?download='+encodeURIComponent(r.titolo+'.'+e);az.append(a);
+  const v=el('a','btn vuoto','Apri');v.href=url;v.target='_blank';v.rel='noopener';az.append(v);
+  if(autore){const t=el('button','togli','Togli dalla bacheca');t.type='button';t.addEventListener('click',()=>togli(r));az.append(t)}
+  c.append(az);L.append(c)}
+ try{localStorage.setItem('hub3d-bacheca',data[0].created_at)}catch(e){}
+}
+
+async function togli(r){
+ if(!confirm('Togli «'+r.titolo+'» dalla bacheca? Il file verrà cancellato e non si potrà recuperare.'))return;
+ const a=await sb.storage.from(BUCKET).remove([r.path]);const b=await sb.from('bacheca').delete().eq('id',r.id);
+ if(a.error||b.error)alert('Non sono riuscito a toglierlo. Riprova.');carica()}
+
+function aggiornaAutore(session){autore=!!session;$('posta').hidden=!autore;$('sonoIo').hidden=autore;if(autore)$('accesso').hidden=true;carica();
+ if(autore&&location.hash==='#invia')$('posta').scrollIntoView({behavior:'smooth'})}
+sb.auth.onAuthStateChange((_e,s)=>aggiornaAutore(s));
+const {data:{session}}=await sb.auth.getSession();aggiornaAutore(session);
+
+$('sonoIo').addEventListener('click',()=>{$('accesso').hidden=false;$('email').focus()});
+$('link').addEventListener('click',async()=>{const em=$('email').value.trim();const st=$('stAcc');
+ if(!/^\S+@\S+\.\S+$/.test(em)){st.className='stato err';st.textContent='Scrivi un indirizzo email valido.';return}
+ $('link').disabled=true;st.className='stato';st.textContent='Invio il link…';
+ const {error}=await sb.auth.signInWithOtp({email:em,options:{shouldCreateUser:false,emailRedirectTo:location.origin+location.pathname+'#invia'}});
+ $('link').disabled=false;
+ if(error){st.className='stato err';st.textContent='Questo indirizzo non è abilitato.';return}
+ st.className='stato ok';st.textContent='Fatto: apri l\'email su questo dispositivo e tocca il link.'});
+$('esci').addEventListener('click',()=>sb.auth.signOut());
+
+let file=null;
+$('scegli').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',()=>{file=$('file').files[0]||null;const st=$('stInvio');st.textContent='';
+ if(!file){$('scelto').textContent='';$('invia').disabled=true;return}
+ if(file.size>MAX){$('scelto').textContent='';st.className='stato err';st.textContent='Il file supera 50 MB: il piano gratuito non lo accetta.';file=null;$('invia').disabled=true;return}
+ $('scelto').textContent=file.name+' · '+fmtMB(file.size);if(!$('titolo').value)$('titolo').value=titoloDa(file.name);$('invia').disabled=false});
+$('invia').addEventListener('click',async()=>{if(!file)return;const st=$('stInvio');const titolo=$('titolo').value.trim()||titoloDa(file.name);
+ const e=ext(file.name)||'bin';const slug=titolo.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'documento';
+ const path=Date.now()+'-'+slug+'.'+e;
+ $('invia').disabled=true;st.className='stato';st.textContent='Invio in corso…';
+ const up=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||undefined,upsert:false});
+ if(up.error){st.className='stato err';st.textContent='Invio non riuscito: '+up.error.message;$('invia').disabled=false;return}
+ const ins=await sb.from('bacheca').insert({titolo,nota:$('nota').value.trim()||null,path,size:file.size});
+ if(ins.error){await sb.storage.from(BUCKET).remove([path]);st.className='stato err';st.textContent='Invio non riuscito: '+ins.error.message;$('invia').disabled=false;return}
+ st.className='stato ok';st.textContent='Inviato: «'+titolo+'» è in bacheca e chi è in piazza lo vede adesso.';
+ file=null;$('file').value='';$('scelto').textContent='';$('titolo').value='';$('nota').value='';carica()});
+</script>
+</body>
+</html>

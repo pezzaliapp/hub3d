@@ -42,6 +42,7 @@ canvas{display:block;touch-action:none}
 .card .tag{font-size:13px;color:var(--mint)}
 .card p{margin:8px 0 14px;font-size:15px;color:#c6ddd5}
 .card a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;background:var(--mint);color:#04120d;font-weight:800;text-decoration:none}
+.card #cAct{display:flex;flex-wrap:wrap;gap:8px}.card a.sec{background:none;border:1.5px solid var(--mint);color:var(--mint)}
 .card .soon{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--amb);color:var(--amb);font-weight:600}
 @media (pointer:coarse){.card{left:16px;right:auto;bottom:auto;top:max(78px,calc(env(safe-area-inset-top) + 64px));transform:translateY(-160%)}.card.on{transform:none}}
 .net{position:fixed;right:16px;top:max(62px,calc(env(safe-area-inset-top) + 52px));display:flex;gap:6px}
@@ -76,6 +77,7 @@ canvas{display:block;touch-action:none}
 .log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
 .log b{color:var(--mint);font-weight:600}.log .me b{color:var(--amb)}.log .sys{color:var(--dim);font-style:italic}
+.log .lnk{color:var(--mint);font-weight:700;margin-left:4px}
 .log button{margin-left:8px;background:none;border:0;color:var(--dim);font:600 12px Overpass,sans-serif;text-decoration:underline;cursor:pointer;padding:2px}
 .bar{display:flex;gap:6px;align-items:center;background:#08110fe6;border:1px solid #2a5547;border-radius:24px;padding:4px}
 .bar input{flex:1;min-width:0;height:38px;border:0;background:none;color:var(--ink);font:16px Overpass,sans-serif;padding:0 10px;outline:none}
@@ -110,6 +112,7 @@ canvas{display:block;touch-action:none}
  .card.open:not(.guida) h2::after{content:' ▴'}
  .card:not(.guida) #cAct{grid-column:2;grid-row:1/3}
  .card:not(.guida) #cAct a,.card:not(.guida) .soon{min-height:44px;padding:0 14px;font-size:15px}
+ .card:not(.guida) #cAct:has(a+a){grid-column:1/-1;grid-row:auto;margin-top:10px}
  .card:not(.guida) p{grid-column:1/-1;display:none;margin:8px 0 0;font-size:15px;line-height:1.4}
  .card.open:not(.guida) p{display:block}
  .card.guida p{display:none}.card.guida h2{font-size:19px;margin-bottom:8px}
@@ -178,7 +181,8 @@ const APPS=[
  {n:'Pubblicazioni',t:'Libri e quaderni',d:'I libri di Alessandro Pezzali: dal corso su Claude ai noir di Luc Morel, dall\'origami all\'intelligenza artificiale in azienda, fino ai quaderni di ricerca.',u:'https://www.alessandropezzali.it/#pubblicazioni'},
  {n:'Diagnosi',t:'Assistenza · beta',d:'Prima diagnosi guidata per equilibratrice, smontagomme e sollevatore: una domanda alla volta, solo controlli sicuri.',u:'https://www.alessandropezzali.it/hub3d/diagnosi/'},
  {n:'Libro Agenti',t:'Libro · in arrivo',d:"Il nuovo libro di Alessandro Pezzali: dalla chat che risponde all'agente che lavora, con le regole dell'officina. Ebook e cartaceo.",u:''},
- {n:'Preventivo in tasca',t:'Commerciale · prova',d:'Prodotti, trasporto e rata di noleggio in un unico preventivo. Con Margine garantito: dal margine minimo allo sconto massimo sul listino.',u:'https://www.alessandropezzali.it/preventivo-in-tasca/'}
+ {n:'Preventivo in tasca',t:'Commerciale · prova',d:'Prodotti, trasporto e rata di noleggio in un unico preventivo. Con Margine garantito: dal margine minimo allo sconto massimo sul listino.',u:'https://www.alessandropezzali.it/preventivo-in-tasca/'},
+ {n:'Bacheca',t:'Annunci',d:'Novità delle app, nuovi libri e documenti da scaricare: PDF, immagini, Word, Excel, PowerPoint.',u:'bacheca/',cta:'Apri la bacheca →',self:1},
 ];
 const COLORS=['#4ff0c1','#5ab8ff','#ff5a8a','#ffcf5a','#b48cff','#ffffff'];
 const MINT=0x4ff0c1, AMB=0xffcf5a;
@@ -340,7 +344,7 @@ const radar=[];for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometr
 /* ---------- portals ---------- */
 const PR=19, portals=[], hit=[];
 APPS.forEach((a,i)=>{
- const ang=Math.PI*(1.02+.96*i/(APPS.length-1)); // arco davanti al giocatore, largo per 12 portali
+ const ang=Math.PI*(1.02+.96*i/(APPS.length-1)); // arco davanti al giocatore, largo per 14 portali
  const x=Math.cos(ang)*PR, z=Math.sin(ang)*PR+2;
  const col=a.u?MINT:AMB, g=new THREE.Group();g.position.set(x,0,z);g.lookAt(0,0,2);
  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,12,90),new THREE.MeshBasicMaterial({color:col}));ring.position.y=2.2;g.add(ring);
@@ -416,7 +420,9 @@ const chatBtnEl=document.getElementById('chatBtn');chatBtnEl.addEventListener('c
 function showCard(i){if(i===shown)return;shown=i;card.classList.remove('guida','open');if(i<0){card.classList.remove('on');return}const a=APPS[i];
  document.getElementById('cTag').textContent=a.t;document.getElementById('cName').textContent=a.n;document.getElementById('cDesc').textContent=a.d;
  const act=document.getElementById('cAct');act.textContent='';
- if(a.u){const l=document.createElement('a');l.href=a.u;l.target='_blank';l.rel='noopener';l.textContent="Entra nell'app →";act.append(l)}
+ if(a.u){const l=document.createElement('a');l.href=a.u;if(!a.self){l.target='_blank';l.rel='noopener'}l.textContent=a.cta||"Entra nell'app →";act.append(l)
+  if(i===13){let io=false;try{io=!!localStorage.getItem('sb-lfidzurppbjitwtyzxjd-auth-token')}catch(e){}
+   if(io){const s=document.createElement('a');s.href='bacheca/#invia';s.textContent='📎 Invia un documento';s.className='sec';act.append(s)}}}
  else{const s=document.createElement('span');s.className='soon';s.textContent='In arrivo';act.append(s)}
  card.classList.add('on')}
 
@@ -439,6 +445,13 @@ document.getElementById('dlgOk').addEventListener('click',()=>{dlg.hidden=true})
 addEventListener('keydown',e=>{if(e.key==='Escape')dlg.hidden=true});
 window.HUB={
  country:'??',
+ // Bacheca: ultimo documento all'avvio, e avviso in diretta quando l'autore ne condivide uno
+ bacheca(r,url,live){if(!r||typeof r.titolo!=='string')return;const B=APPS[13],tit=clean(r.titolo).slice(0,90);
+  B.d='Ultimo documento: «'+tit+'». Dentro trovi tutto da scaricare.';
+  let v='';try{v=localStorage.getItem('hub3d-bacheca')||''}catch(e){}
+  if(live||String(r.created_at)>v){B.t='Bacheca · novità';if(shown===13){shown=-2;showCard(13)}
+   setTimeout(()=>{logLine('Bacheca',(live?'📎 Alessandro ha condiviso «':'Novità: «')+tit+'»',{cls:'gd',link:'bacheca/'});
+    if(!document.body.classList.contains('chat-on'))chatBtnEl.classList.add('new')},live?0:5000)}},
  pose:()=>({x:+me.g.position.x.toFixed(2),z:+me.g.position.z.toFixed(2),r:+me.g.rotation.y.toFixed(2),c:myCol}),
  upsert(id,p){if(typeof p!=='object'||!p||typeof id!=='string'||!/^[a-z0-9]{6,12}$/.test(id))return;const x=+p.x,z=+p.z,r=+p.r;if(![x,z,r].every(Number.isFinite))return;
   const c=/^#[0-9a-f]{6}$/i.test(p.c)?p.c:'#ffffff',k=/^[A-Z]{2}$/.test(p.k)?p.k:'';let o=remotes.get(id);
@@ -476,6 +489,7 @@ function tickBubbles(){const n=performance.now();for(let i=bubbles.length-1;i>=0
 const logEl=document.getElementById('log');
 function logLine(who,text,opt={}){const d=document.createElement('div');if(opt.cls)d.className=opt.cls;
  if(who){const b=document.createElement('b');b.textContent=who+': ';d.append(b)}d.append(document.createTextNode(text));
+ if(opt.link){const a=document.createElement('a');a.href=opt.link;a.textContent='Apri';a.className='lnk';d.append(' ',a)}
  if(opt.mute){const m=document.createElement('button');m.type='button';m.textContent='Silenzia';m.addEventListener('click',()=>{muted.add(opt.mute);const o=remotes.get(opt.mute);if(o&&o.bub){o.g.remove(o.bub);o.bub=null}logLine('','Visitatore silenziato: non vedrai più i suoi messaggi.',{cls:'sys'})});d.append(m)}
  logEl.append(d);while(logEl.children.length>4)logEl.firstChild.remove();
  setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},opt.cls==='sys'||innerWidth<=600?6000:14000)}
@@ -558,7 +572,7 @@ function tickAgent(dt){
  agNodes.forEach((n,k)=>{const on=k===agPhase,sc=on?1.5+(reduce?0:Math.sin(t*6)*.15):1;n.s.scale.setScalar(sc);n.h.material.opacity+=((on?.95:.3)*agF-n.h.material.opacity)*.12;n.h.scale.setScalar(on?2.2:1.2)})}
 
 const GOALS=[{q:"Imparare a tarare un'equilibratrice",i:7},{q:'Capire se arriva un temporale',i:1},{q:'Vedere aerei e satelliti sopra casa',i:4},{q:"Esplorare tutto l'ecosistema",i:8},{q:'Capire perché una macchina non va',i:10},{q:'Fare un preventivo col margine giusto',i:12},{q:'Scoprire il libro sugli agenti',i:11}];
-const RULES=[[/pubblicaz|libri|romanz|noir|autore|kindle|amazon|origami|quadern/,9,'i libri pubblicati'],[/preventiv|scont|margin|ricaric|offert|noleggi|rata|trasport/,12,'di preparare un preventivo'],[/diagnos|guast|non va|non funzion|si ferma|assistenz|squilibr|stallon|tallon/,10,'una prima diagnosi guidata'],[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/notizi|news|giornal|testat|agor|attualit|informaz|leggere le/,6,'le notizie da molte testate'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/libr|agent|ebook|leggere|lettur/,11,'il nuovo libro sugli agenti'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"]];
+const RULES=[[/bachec|novit|annunc|document|scaric|aggiornament|allegat/,13,'le ultime novità'],[/pubblicaz|libri|romanz|noir|autore|kindle|amazon|origami|quadern/,9,'i libri pubblicati'],[/preventiv|scont|margin|ricaric|offert|noleggi|rata|trasport/,12,'di preparare un preventivo'],[/diagnos|guast|non va|non funzion|si ferma|assistenz|squilibr|stallon|tallon/,10,'una prima diagnosi guidata'],[/equilibr|smontagom|sollevat|officin|taratur|calibr|ruot|gomm|pneumat|cerchi/,7,'lavori in officina'],[/temporal|grandin|meteo|pioggi|downburst|radar|fulmin/,1,'meteo in arrivo'],[/atmosfer|uragan|nuvol|satellitar/,2,"l'atmosfera dai satelliti"],[/strad|buch|asfalt|manto|guida/,3,'il manto stradale'],[/aere|navi|nave|satellit|volo|cielo/,4,'cosa passa nel cielo'],[/terra|pianet|globo/,5,'la Terra vista dallo spazio'],[/notizi|news|giornal|testat|agor|attualit|informaz|leggere le/,6,'le notizie da molte testate'],[/prezz|energi|traffic|webcam|indag|mappa/,0,'collegare dati ed eventi'],[/libr|agent|ebook|leggere|lettur/,11,'il nuovo libro sugli agenti'],[/ecosistem|app\b|progett|domin|tutto/,8,"la mappa dell'ecosistema"]];
 const G={av:makeAvatar('#b48cff'),home:new THREE.Vector3(5.6,0,.6),st:'idle',i:-1,t:0,last:0,dest:new THREE.Vector3()};
 G.av.g.position.copy(G.home);
 {const l=label('Guida','agente a regole','#e8f5f0');l.scale.set(2.0,.5,1);l.position.y=2.45;G.av.g.add(l)}
@@ -698,7 +712,11 @@ else{
   let last='',beat=0;
   setInterval(()=>{beat++;const k=JSON.stringify(H.pose());if(k!==last||beat%15===0){send();last=k}},200);
   H.setVisible=async v=>{visible=v;H.setVis(v);try{if(v){await ch.track({k:H.country});send()}else await ch.untrack()}catch(e){}};
-  addEventListener('pagehide',()=>{try{sb.removeChannel(ch)}catch(e){}});
+  // Bacheca: ultimo documento e avviso in diretta (tabella pubblica in sola lettura)
+  const urlDi=p=>sb.storage.from('bacheca').getPublicUrl(p).data.publicUrl;
+  sb.from('bacheca').select('titolo,path,created_at').order('created_at',{ascending:false}).limit(1).then(({data})=>{if(data&&data[0])H.bacheca(data[0],urlDi(data[0].path),false)},()=>{});
+  const bch=sb.channel('bacheca-live').on('postgres_changes',{event:'INSERT',schema:'public',table:'bacheca'},m=>{const r=m&&m.new;if(r&&r.path)H.bacheca(r,urlDi(r.path),true)}).subscribe();
+  addEventListener('pagehide',()=>{try{sb.removeChannel(ch);sb.removeChannel(bch)}catch(e){}});
  }catch(e){console.warn('Piazza non disponibile',e);H.setMode('err')}
 }
 </script>

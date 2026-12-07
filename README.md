@@ -116,3 +116,17 @@ Zoom con la rotellina, il pizzico sul telefono, i tasti + e − o i pulsanti a d
 ## Preventivo in tasca
 
 Il portale **Preventivo in tasca** porta all'app per i preventivi (prodotti, trasporto, rata di noleggio) con la schermata *Margine garantito*. La Guida ci accompagna se le scrivi «preventivo», «sconto» o «margine».
+
+## Bacheca
+
+Portale **Bacheca** in piazza e pagina `bacheca/`: una buca delle lettere da cui l'autore invia documenti (PDF, immagini, Word, Excel, PowerPoint, fino a 50 MB) dal Mac o dal telefono. Chi è in piazza in quel momento vede subito «📎 Alessandro ha condiviso…»; chi entra dopo trova la novità segnalata. I visitatori scaricano soltanto: non caricano nulla.
+
+Funziona con Supabase (lo stesso progetto della piazza, piano gratuito): tabella `bacheca` per titoli e note, spazio file `bacheca` per i documenti, accesso dell'autore con link via email.
+
+**Impostazione, una volta sola**
+
+1. Supabase › *SQL Editor*: incolla `bacheca/impostazione.sql`, metti la tua email nella riga indicata, *Run*.
+2. *Authentication › Users › Add user*: la stessa email (con *Auto Confirm User*).
+3. *Authentication › URL Configuration › Redirect URLs*: aggiungi `https://www.alessandropezzali.it/hub3d/bacheca/**`.
+
+**Inviare un documento**: apri la Bacheca (dal portale o da `/hub3d/bacheca/`), in fondo «Sei l'autore? Accedi», ricevi il link per email e toccalo sullo stesso dispositivo. Da lì in poi trovi «📎 Invia un documento»: scegli il file, titolo, due righe facoltative, *Invia*. In piazza, sul portale Bacheca, compare anche il pulsante «📎 Invia un documento». Ogni documento si può togliere con «Togli dalla bacheca».
