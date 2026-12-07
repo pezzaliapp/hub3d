@@ -448,7 +448,7 @@ function logLine(who,text,opt={}){const d=document.createElement('div');if(opt.c
  if(who){const b=document.createElement('b');b.textContent=who+': ';d.append(b)}d.append(document.createTextNode(text));
  if(opt.mute){const m=document.createElement('button');m.type='button';m.textContent='Silenzia';m.addEventListener('click',()=>{muted.add(opt.mute);const o=remotes.get(opt.mute);if(o&&o.bub){o.g.remove(o.bub);o.bub=null}logLine('','Visitatore silenziato: non vedrai più i suoi messaggi.',{cls:'sys'})});d.append(m)}
  logEl.append(d);while(logEl.children.length>4)logEl.firstChild.remove();
- setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},opt.cls==='sys'?6000:14000)}
+ setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},opt.cls==='sys'||innerWidth<=600?6000:14000)}
 function heard(p){if(!p||typeof p.id!=='string'||muted.has(p.id))return;const o=remotes.get(p.id);if(!o)return;
  const n=performance.now();if(n-(lastFrom.get(p.id)??-1e9)<2000)return;lastFrom.set(p.id,n);
  let text;if(Number.isInteger(p.p)&&PRESETS[p.p])text=PRESETS[p.p];
