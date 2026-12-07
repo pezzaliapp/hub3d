@@ -97,6 +97,7 @@ canvas{display:block;touch-action:none}
  .zoom{top:max(146px,calc(env(safe-area-inset-top) + 136px))}
  .online{min-height:34px;padding:0 10px;font-size:12px}
  .chatbtn{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#08110fcc;border:1px solid #2a5547;color:var(--ink);font-size:16px;cursor:pointer;padding:0}
+ .chatbtn{position:relative}.chatbtn.new::after{content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:50%;background:var(--amb);border:2px solid #08110f}
  body.chat-on .chatbtn{background:var(--mint);color:#04120d;border-color:var(--mint)}
  .joy{bottom:max(24px,calc(env(safe-area-inset-bottom) + 14px))}
  .card,.chat{left:12px;right:12px;width:auto;transform:none;top:auto;bottom:max(156px,calc(env(safe-area-inset-bottom) + 146px))}
@@ -144,7 +145,7 @@ canvas{display:block;touch-action:none}
   <li><b>La Terra sotto la piazza:</b> immagini NASA Earth Observatory (Blue Marble: Next Generation; Earth at Night / Black Marble 2016), con il Sole nella posizione reale di questo momento. Le nuvole sono illustrative. L'uso delle immagini NASA non implica alcuna approvazione da parte della NASA.</li>
   <li><b>Stanza Agente:</b> al centro della piazza il ciclo di un agente (ragiona, agisci, osserva). La Guida funziona con regole scritte nella pagina, senza intelligenza artificiale esterna: quello che le scrivi non esce dal tuo browser.</li>
   <li>Con il pulsante in alto puoi diventare invisibile in qualsiasi momento: continui a vedere gli altri, ma loro non vedono te.</li>
-  <li><b>Chat:</b> i messaggi scritti arrivano solo agli avatar vicini, le frasi rapide a tutti. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
+  <li><b>Chat:</b> i messaggi arrivano a tutti i visitatori collegati, ovunque si trovino. Nessun messaggio viene salvato: spariscono dopo pochi secondi. Link, indirizzi e numeri non sono ammessi; con <i>Silenzia</i> non vedi più un visitatore.</li>
  </ul>
  <div class="row"><button class="ok" id="dlgOk" type="button">Ho capito</button></div>
 </div></div>
@@ -155,7 +156,7 @@ canvas{display:block;touch-action:none}
  <div class="quick" id="quick" hidden></div>
  <form class="bar" id="bar" autocomplete="off">
   <button type="button" class="qbtn" id="qbtn" aria-expanded="false" aria-controls="quick" title="Frasi rapide">Saluta</button>
-  <input id="msg" maxlength="140" enterkeyhint="send" placeholder="Scrivi a chi ti è vicino…" aria-label="Messaggio">
+  <input id="msg" maxlength="140" enterkeyhint="send" placeholder="Scrivi a tutta la piazza…" aria-label="Messaggio">
   <button type="submit" class="send" id="sendBtn">Invia</button>
  </form>
 </div>
@@ -411,7 +412,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 /* ---------- card ---------- */
 const card=document.getElementById('card');let shown=-1;
 card.addEventListener('click',e=>{if(card.classList.contains('guida')||e.target.closest('a,button,input'))return;card.classList.toggle('open')});
-document.getElementById('chatBtn').addEventListener('click',e=>{const on=document.body.classList.toggle('chat-on');e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.setAttribute('aria-label',on?'Chiudi la chat':'Apri la chat')});
+const chatBtnEl=document.getElementById('chatBtn');chatBtnEl.addEventListener('click',e=>{chatBtnEl.classList.remove('new');const on=document.body.classList.toggle('chat-on');e.currentTarget.setAttribute('aria-pressed',on);e.currentTarget.setAttribute('aria-label',on?'Chiudi la chat':'Apri la chat')});
 function showCard(i){if(i===shown)return;shown=i;card.classList.remove('guida','open');if(i<0){card.classList.remove('on');return}const a=APPS[i];
  document.getElementById('cTag').textContent=a.t;document.getElementById('cName').textContent=a.n;document.getElementById('cDesc').textContent=a.d;
  const act=document.getElementById('cAct');act.textContent='';
@@ -453,7 +454,7 @@ setOnline();
 
 /* ---------- chat: frasi rapide + chat di prossimità ---------- */
 const PRESETS=['👋 Ciao!','👍','Da dove ti colleghi?','Hai provato NOWCAST?','Ci vediamo in Officina 3D','Bello qui!'];
-const NEAR=14, MAXLEN=140, muted=new Set(), lastFrom=new Map(), bubbles=[];
+const MAXLEN=140, muted=new Set(), lastFrom=new Map(), bubbles=[];
 let lastSent=-1e9;
 const BAD=['cazz','fanc','vaffa','stronz','troia','puttan','merd','coglion','minchi','porco dio','porcodio','dio can','diocan','frocio','negro','fuck','shit','bitch','cunt','nigg','fag','whore'];
 const LINK=/(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|it|net|org|io|app|ru|xyz|ly|me|co)\b|@[a-z0-9_]{3,}|\b\d{6,}\b)/i;
@@ -477,11 +478,12 @@ function logLine(who,text,opt={}){const d=document.createElement('div');if(opt.c
  if(opt.mute){const m=document.createElement('button');m.type='button';m.textContent='Silenzia';m.addEventListener('click',()=>{muted.add(opt.mute);const o=remotes.get(opt.mute);if(o&&o.bub){o.g.remove(o.bub);o.bub=null}logLine('','Visitatore silenziato: non vedrai più i suoi messaggi.',{cls:'sys'})});d.append(m)}
  logEl.append(d);while(logEl.children.length>4)logEl.firstChild.remove();
  setTimeout(()=>{d.style.opacity='0';setTimeout(()=>d.remove(),700)},opt.cls==='sys'||innerWidth<=600?6000:14000)}
-function heard(p){if(!p||typeof p.id!=='string'||muted.has(p.id))return;const o=remotes.get(p.id);if(!o)return;
+function heard(p){if(!p||typeof p.id!=='string'||muted.has(p.id))return;const o=remotes.get(p.id);
  const n=performance.now();if(n-(lastFrom.get(p.id)??-1e9)<2000)return;lastFrom.set(p.id,n);
  let text;if(Number.isInteger(p.p)&&PRESETS[p.p])text=PRESETS[p.p];
- else{text=clean(p.t);if(!text||LINK.test(text))return;if(o.g.position.distanceTo(me.g.position)>NEAR)return}
- bubble(o,text,false);logLine(o.k?regionName(o.k):'Visitatore',text,{mute:p.id})}
+ else{text=clean(p.t);if(!text||LINK.test(text))return}
+ if(o)bubble(o,text,false);logLine(o&&o.k?regionName(o.k):'Visitatore',text,{mute:p.id});
+ if(!document.body.classList.contains('chat-on'))chatBtnEl.classList.add('new')}
 const msgEl=document.getElementById('msg'),sendBtn=document.getElementById('sendBtn'),qbtn=document.getElementById('qbtn'),quickEl=document.getElementById('quick');
 quickEl.innerHTML=PRESETS.map((t,i)=>`<button type="button" data-p="${i}">${t}</button>`).join('');
 function canSay(){if(mode!=='on'||!visible||!HUB.sendSay)return false;if(performance.now()-lastSent<3000){logLine('','Aspetta un attimo prima del prossimo messaggio.',{cls:'sys'});return false}return true}
@@ -496,7 +498,7 @@ document.getElementById('bar').addEventListener('submit',e=>{e.preventDefault();
 msgEl.addEventListener('keydown',e=>e.stopPropagation());msgEl.addEventListener('keyup',e=>e.stopPropagation());
 msgEl.addEventListener('focus',()=>{for(const k in keys)keys[k]=0});
 function updChat(){const ok=mode==='on'&&visible;[msgEl,sendBtn,qbtn].forEach(el=>el.disabled=!ok);
- msgEl.placeholder=mode!=='on'?'Chat non disponibile':!visible?'Sei invisibile: mostrati per scrivere':'Scrivi a chi ti è vicino…';if(!ok)quickEl.hidden=true}
+ msgEl.placeholder=mode!=='on'?'Chat non disponibile':!visible?'Sei invisibile: mostrati per scrivere':'Scrivi a tutta la piazza…';if(!ok)quickEl.hidden=true}
 updChat();
 
 /* ---------- Stanza Agente: il ciclo chiuso Ragiona -> Agisci -> Osserva + una Guida a regole ----------

@@ -41,7 +41,7 @@ I visitatori sono solo persone vere: nessun visitatore simulato.
 ## Chat
 
 - **Saluta:** frasi rapide predefinite (👋 Ciao!, "Da dove ti colleghi?", "Ci vediamo in Officina 3D"…), visibili a tutti come fumetto sopra l'avatar.
-- **Chat di prossimità:** il testo libero arriva solo agli avatar entro una certa distanza, come parlare in piazza. Fumetto sopra l'avatar + riquadro con gli ultimi 4 messaggi.
+- **Chat della piazza:** i messaggi arrivano a tutti i visitatori collegati, da qualunque posizione e nazione. Fumetto sopra l'avatar + riquadro con gli ultimi 4 messaggi. Sul telefono la chat si apre con 💬, che si accende quando arriva un messaggio.
 - **Protezioni:** massimo 140 caratteri, un messaggio ogni 3 secondi (controllato anche da chi riceve), parolacce mascherate, link/indirizzi/numeri lunghi bloccati, pulsante *Silenzia* su ogni messaggio. Chi è invisibile non può scrivere.
 - **Nessun salvataggio:** i messaggi passano dal canale Realtime e spariscono; niente database. Per frasi rapide e testo le liste sono in `index.html` (`PRESETS`, `BAD`).
 - Limite noto: i filtri girano nel browser, quindi chi conosce il codice può aggirarli. Per una moderazione lato server si può aggiungere una Edge Function Supabase (piano gratuito).
