@@ -71,6 +71,12 @@ canvas{display:block;touch-action:none}
 .goals input:focus{border-color:var(--mint)}
 .goals form button{flex:none;background:var(--mint);color:#04120d;border:0;font-weight:800;text-align:center}
 .log .gd b{color:#b48cff}
+@media (max-width:600px){.card.guida{max-height:calc(100dvh - 150px);overflow-y:auto;padding:14px 14px 12px}
+ .card.guida p{display:none}.card.guida h2{font-size:19px;margin-bottom:8px}
+ .goals{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .goals button{min-height:44px;font-size:13px;line-height:1.2;padding:6px 10px}
+ .goals form{grid-column:1/-1}
+ body:has(.card.on.guida) .chat{display:none}}
 .chat{position:fixed;left:50%;transform:translateX(-50%);bottom:max(16px,env(safe-area-inset-bottom));width:min(440px,calc(100vw - 420px));display:flex;flex-direction:column;gap:6px;z-index:3}
 .log{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .log div{max-width:100%;font-size:14px;line-height:1.3;background:#08110fd9;border:1px solid #1f3a32;border-radius:12px;padding:5px 10px;color:#e8f5f0;overflow-wrap:anywhere;transition:opacity .6s}
@@ -374,7 +380,7 @@ addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProje
 
 /* ---------- card ---------- */
 const card=document.getElementById('card');let shown=-1;
-function showCard(i){if(i===shown)return;shown=i;if(i<0){card.classList.remove('on');return}const a=APPS[i];
+function showCard(i){if(i===shown)return;shown=i;card.classList.remove('guida');if(i<0){card.classList.remove('on');return}const a=APPS[i];
  document.getElementById('cTag').textContent=a.t;document.getElementById('cName').textContent=a.n;document.getElementById('cDesc').textContent=a.d;
  const act=document.getElementById('cAct');act.textContent='';
  if(a.u){const l=document.createElement('a');l.href=a.u;l.target='_blank';l.rel='noopener';l.textContent="Entra nell'app →";act.append(l)}
@@ -572,7 +578,7 @@ function tickBrain(dt){
  BR.core.scale.setScalar(s);BR.in.scale.setScalar(s);BR.glow.scale.setScalar(3.2*s);
  if(!reduce){BR.core.rotation.y+=dt*1.4;BR.core.rotation.x+=dt*.6;BR.in.rotation.y-=dt*2}
 }
-function guideCard(){shown='g';
+function guideCard(){shown='g';card.classList.add('guida');
  document.getElementById('cTag').textContent='Stanza Agente · demo a regole';document.getElementById('cName').textContent='Guida';
  document.getElementById('cDesc').textContent="Dimmi cosa vuoi fare. Ragiono, ti accompagno al portale giusto e controllo che tu ci arrivi. Funziona con regole scritte, senza IA a pagamento.";
  const act=document.getElementById('cAct');act.textContent='';const box=document.createElement('div');box.className='goals';
