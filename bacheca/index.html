@@ -109,7 +109,7 @@ let autore=false;
 async function carica(){
  const {data,error}=await sb.from('bacheca').select('*').order('created_at',{ascending:false}).limit(200);
  const L=$('lista');L.textContent='';
- if(error){L.append(el('p','vuota','La bacheca non è raggiungibile in questo momento. Riprova tra poco.'));return}
+ if(error){L.append(el('p','vuota','La bacheca non è raggiungibile in questo momento. Riprova tra poco.'));const d=el('p','vuota','Dettaglio tecnico: '+(error.code||'')+' '+(error.message||''));d.style.fontSize='13px';L.append(d);return}
  if(!data.length){L.append(el('p','vuota','Ancora nessun documento.'));return}
  for(const r of data){
   const url=sb.storage.from(BUCKET).getPublicUrl(r.path).data.publicUrl;const e=ext(r.path);
