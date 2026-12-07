@@ -34,6 +34,7 @@ input:focus,textarea:focus{outline:none;border-color:var(--mint)}
 .btn:disabled{opacity:.5;cursor:default}
 .btn:focus-visible,a:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .scegli{width:100%;min-height:64px;border:1.5px dashed var(--mint);background:#0b1513;color:var(--ink);border-radius:16px;font:600 17px Inter,system-ui,sans-serif;cursor:pointer}
+.scegli.sopra{background:#123a30;border-style:solid}
 .scelto{margin:8px 0 0;font-size:15px;color:var(--mint)}
 .riga{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;align-items:center}
 .stato{font-size:15px;color:var(--muted);margin:10px 0 0}.stato.err{color:var(--red)}.stato.ok{color:var(--mint)}
@@ -64,7 +65,7 @@ footer button{background:none;border:0;color:var(--muted);font:inherit;text-deco
  <h2 id="tPosta">📎 Invia un documento</h2>
  <p>Arriva subito a chi è in piazza e resta qui in bacheca. PDF, immagini, Word, Excel, PowerPoint: fino a 50 MB.</p>
  <input type="file" id="file" hidden>
- <button class="scegli" id="scegli" type="button">Scegli il file dal Mac o dal telefono</button>
+ <button class="scegli" id="scegli" type="button">Trascina qui il file, oppure tocca per sceglierlo</button>
  <div class="scelto" id="scelto" aria-live="polite"></div>
  <label for="titolo">Titolo</label>
  <input type="text" id="titolo" maxlength="90" placeholder="Es. Listino 2027">
@@ -147,10 +148,15 @@ $('esci').addEventListener('click',()=>sb.auth.signOut());
 
 let file=null;
 $('scegli').addEventListener('click',()=>$('file').click());
-$('file').addEventListener('change',()=>{file=$('file').files[0]||null;const st=$('stInvio');st.textContent='';
+const zona=$('scegli');
+['dragenter','dragover'].forEach(ev=>zona.addEventListener(ev,e=>{e.preventDefault();zona.classList.add('sopra')}));
+['dragleave','drop'].forEach(ev=>zona.addEventListener(ev,e=>{e.preventDefault();zona.classList.remove('sopra')}));
+zona.addEventListener('drop',e=>{const f=e.dataTransfer&&e.dataTransfer.files[0];if(f)scelto(f)});
+$('file').addEventListener('change',()=>scelto($('file').files[0]||null));
+function scelto(f){file=f;const st=$('stInvio');st.textContent='';
  if(!file){$('scelto').textContent='';$('invia').disabled=true;return}
  if(file.size>MAX){$('scelto').textContent='';st.className='stato err';st.textContent='Il file supera 50 MB: il piano gratuito non lo accetta.';file=null;$('invia').disabled=true;return}
- $('scelto').textContent=file.name+' · '+fmtMB(file.size);if(!$('titolo').value)$('titolo').value=titoloDa(file.name);$('invia').disabled=false});
+ $('scelto').textContent=file.name+' · '+fmtMB(file.size);if(!$('titolo').value)$('titolo').value=titoloDa(file.name);$('invia').disabled=false}
 $('invia').addEventListener('click',async()=>{if(!file)return;const st=$('stInvio');const titolo=$('titolo').value.trim()||titoloDa(file.name);
  const e=ext(file.name)||'bin';const slug=titolo.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'documento';
  const path=Date.now()+'-'+slug+'.'+e;
